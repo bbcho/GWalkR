@@ -1,6 +1,8 @@
 ^renv$
 ^renv\.lock$
 ^\.Rprofile$
+^data$
+^examples$
 ^tests/e2e$
 ^GWalkR\.Rproj$
 ^\.Rproj\.user$

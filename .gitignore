@@ -54,3 +54,6 @@ node_modules
 .vscode/
 
 inst/htmlwidgets/lib/gwalkr
+
+# Local experiment data
+data/
