@@ -9,7 +9,7 @@ convert_timestamps_in_df <- function(df) {
   return(df)
 }
 
-gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude) {
+gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExclude) {
   cat("GWalkR kernel mode initialized...\n")
   cat("Note: The console is unavailable while running a Shiny app. You can stop the app to use the console.\n")
 
@@ -52,17 +52,16 @@ gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude
         filter_func
       )
 
-      duckdb_register_con(data)
-      fieldMetas <- duckdb_get_field_meta()
+      source <- register_source()
 
       x = list(
-        rawFields = rawFields,
+        rawFields = source$rawFields,
         i18nLang = lang,
         visSpec = visConfig,
         dark = dark,
         toolbarExclude = toolbarExclude,
         useKernel = TRUE,
-        fieldMetas = fieldMetas,
+        fieldMetas = source$fieldMetas,
         endpointPath = path
       )
 
@@ -85,5 +84,35 @@ gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude
     options = app_options
   )
 
+  app
+}
+
+gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude) {
+  app <- gwalkr_kernel_app(
+    register_source = function() {
+      duckdb_register_con(data)
+      list(
+        rawFields = rawFields,
+        fieldMetas = duckdb_get_field_meta()
+      )
+    },
+    lang = lang,
+    dark = dark,
+    visConfig = visConfig,
+    toolbarExclude = toolbarExclude
+  )
+  if (interactive()) app
+}
+
+gwalkr_parquet_kernel <- function(path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName) {
+  app <- gwalkr_kernel_app(
+    register_source = function() {
+      duckdb_register_parquet(path, columnSpecs, hivePartitioning, unionByName)
+    },
+    lang = lang,
+    dark = dark,
+    visConfig = visConfig,
+    toolbarExclude = toolbarExclude
+  )
   if (interactive()) app
 }
