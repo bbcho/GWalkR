@@ -140,5 +140,6 @@ test_that("kernel SQL guard allows chart reads and rejects unsafe SQL", {
   expect_false(validate_kernel_sql("INSTALL httpfs")$ok)
   expect_false(validate_kernel_sql("SELECT * FROM information_schema.tables")$ok)
   expect_false(validate_kernel_sql("SELECT 1")$ok)
+  expect_false(validate_kernel_sql("SELECT 1 AS \"gwalkr_mid_table\"")$ok)
   expect_false(validate_kernel_sql("SELECT * FROM gwalkr_mid_table -- trailing comment")$ok)
 })

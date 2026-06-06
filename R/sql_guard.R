@@ -111,6 +111,9 @@ validate_kernel_sql <- function(sql, table_name = KERNEL_SQL_TABLE) {
   if (length(tokens) == 0 || !(tokens[[1]] %in% c("select", "with"))) {
     return(list(ok = FALSE, message = "Kernel queries must be SELECT statements."))
   }
+  if (!("from" %in% tokens)) {
+    return(list(ok = FALSE, message = "Kernel queries must read from the registered table."))
+  }
   if (grepl("\\b(from|join)\\s*'", scan$stringMarkers, ignore.case = TRUE, perl = TRUE)) {
     return(list(ok = FALSE, message = "Kernel queries cannot read SQL string-literal relations."))
   }
