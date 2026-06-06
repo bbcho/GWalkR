@@ -6,6 +6,8 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..');
 const port = Number(process.env.GWALKR_E2E_PORT || 3857);
 const baseURL = `http://127.0.0.1:${port}`;
+const encodedCategory = 'Y2F0ZWdvcnk=';
+const encodedValue = 'dmFsdWU=';
 
 function waitForHttp(url, timeoutMs = 30000) {
     const started = Date.now();
@@ -28,6 +30,28 @@ function waitForHttp(url, timeoutMs = 30000) {
         };
         poll();
     });
+}
+
+async function dragFieldToChannel(page, fieldName, channelName) {
+    const channelDroppables = {
+        'X-Axis': 'columns',
+        'Y-Axis': 'rows',
+    };
+    const field = page.getByRole('button', { name: fieldName }).first();
+    const channel = page.locator(`[data-rbd-droppable-id="${channelDroppables[channelName]}"]`).first();
+    await expect(field).toBeVisible();
+    await expect(channel).toBeVisible();
+
+    const source = await field.boundingBox();
+    const target = await channel.boundingBox();
+    if (!source || !target) {
+        throw new Error(`Could not locate drag source ${fieldName} or channel ${channelName}`);
+    }
+
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 12 });
+    await page.mouse.up();
 }
 
 test.describe('lazy Parquet GWalkR', () => {
@@ -71,9 +95,11 @@ test.describe('lazy Parquet GWalkR', () => {
 
     test('renders without embedding raw rows and serves SQL endpoint data', async ({ page, request }) => {
         const endpointRequests = [];
+        const sqlRequests = [];
         page.on('request', (req) => {
             if (req.url().includes('sql=')) {
                 endpointRequests.push(req.url());
+                sqlRequests.push(new URL(req.url()).searchParams.get('sql') || '');
             }
         });
         await page.goto(baseURL);
@@ -97,5 +123,24 @@ test.describe('lazy Parquet GWalkR', () => {
         const response = await request.get(endpointURL.toString());
         expect(response.ok()).toBeTruthy();
         expect(await response.json()).toEqual([{ n: 2 }]);
+
+        await page.getByRole('tab', { name: 'Visualization' }).click();
+
+        await dragFieldToChannel(page, 'category', 'X-Axis');
+        const chartResponse = page.waitForResponse((response) => {
+            if (!response.url().includes('sql=') || !response.ok()) {
+                return false;
+            }
+            const sql = new URL(response.url()).searchParams.get('sql') || '';
+            return sql.includes('gwalkr_mid_table') && sql.includes(encodedCategory) && sql.includes(encodedValue);
+        }, { timeout: 30000 });
+        await dragFieldToChannel(page, 'value', 'Y-Axis');
+        const chartEndpointResponse = await chartResponse;
+
+        const sql = new URL(chartEndpointResponse.url()).searchParams.get('sql') || '';
+        expect(sql).toContain('gwalkr_mid_table');
+        expect(sql).toContain(encodedCategory);
+        expect(sql).toContain(encodedValue);
+        expect(sqlRequests.some((requestSql) => requestSql.includes(encodedCategory) && requestSql.includes(encodedValue))).toBeTruthy();
     });
 });
