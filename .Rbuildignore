@@ -1,5 +1,7 @@
 ^renv$
 ^renv\.lock$
+^\.Rprofile$
+^tests/e2e$
 ^GWalkR\.Rproj$
 ^\.Rproj\.user$
 ^web_app
