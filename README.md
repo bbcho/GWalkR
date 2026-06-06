@@ -54,6 +54,14 @@ Here is a [tutorial](https://medium.com/@bruceyu0416/eda-reimagined-in-r-gwalkr-
 
 Please note that the kernel mode will be running in a Shiny app which will block your R console. You can stop the app to use the console.
 
+### 🦆 Explore Parquet Files Lazily with DuckDB
+
+```R
+gwalkr_parquet("path/to/parquet-folder")
+```
+
+`gwalkr_parquet()` creates a lazy DuckDB view over a Parquet file or folder and queries data through the same Shiny kernel computation path. This avoids serializing the full dataset into the browser.
+
 ## Main Features
 ### Get an overview of your data frame under 'Data' tab.
 <img width="700" alt="image" src="https://github.com/bruceyyu/GWalkR/assets/33870780/67131cfa-a25b-44ae-90a0-95902ea5edb1">
