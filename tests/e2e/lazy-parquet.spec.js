@@ -30,11 +30,6 @@ function waitForHttp(url, timeoutMs = 30000) {
     });
 }
 
-function extractEndpointPath(html) {
-    const match = html.match(/"endpointPath"\s*:\s*"([^"]+)"/);
-    return match ? match[1].replace(/\\\//g, '/') : null;
-}
-
 test.describe('lazy Parquet GWalkR', () => {
     let app;
     let output = '';
@@ -81,25 +76,26 @@ test.describe('lazy Parquet GWalkR', () => {
                 endpointRequests.push(req.url());
             }
         });
-
         await page.goto(baseURL);
         await page.waitForFunction(() => Array.from(document.querySelectorAll('*')).some((el) => el.shadowRoot), null, { timeout: 30000 });
+        const firstEndpointResponse = page.waitForResponse((response) => response.url().includes('sql=') && response.ok(), { timeout: 30000 });
+        await page.getByRole('tab', { name: 'Data' }).click();
+        const endpointResponse = await firstEndpointResponse;
 
         const html = await page.content();
-        expect(html).toContain('endpointPath');
         expect(html).not.toContain('"dataSource":[{"');
         expect(html).not.toContain('alpha');
         expect(html).not.toContain('beta');
 
-        const endpointPath = extractEndpointPath(html);
-        expect(endpointPath).toBeTruthy();
+        const firstEndpointURL = endpointResponse.url();
+        const firstSQL = new URL(firstEndpointURL).searchParams.get('sql') || '';
+        expect(firstSQL).toContain('gwalkr_mid_table');
+        expect(endpointRequests.every((url) => url.length < 20000)).toBeTruthy();
 
-        const endpointURL = new URL(endpointPath, baseURL);
-        endpointURL.search += `${endpointURL.search ? '&' : '?'}sql=${encodeURIComponent('SELECT count(*) AS n FROM "gwalkr_mid_table" LIMIT 1')}`;
+        const endpointURL = new URL(firstEndpointURL);
+        endpointURL.searchParams.set('sql', 'SELECT count(*) AS n FROM "gwalkr_mid_table" LIMIT 1');
         const response = await request.get(endpointURL.toString());
         expect(response.ok()).toBeTruthy();
         expect(await response.json()).toEqual([{ n: 2 }]);
-
-        expect(endpointRequests.every((url) => url.length < 20000)).toBeTruthy();
     });
 });
