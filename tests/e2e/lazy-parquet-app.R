@@ -1,27 +1,28 @@
 #!/usr/bin/env Rscript
 
-root <- normalizePath(Sys.getenv("GWALKR_ROOT", getwd()), mustWork = TRUE)
-setwd(root)
+package_root <- normalizePath(Sys.getenv("GWALKR_ROOT", getwd()), mustWork = TRUE)
+project_root <- normalizePath(Sys.getenv("GWALKR_PROJECT_ROOT", file.path(package_root, "..")), mustWork = TRUE)
+setwd(package_root)
 
 if (!requireNamespace("renv", quietly = TRUE)) {
   stop("renv is required. Install renv, then run renv::restore().", call. = FALSE)
 }
 
-renv_library <- renv::paths$library(project = root)
+renv_library <- renv::paths$library(project = project_root)
 .libPaths(c(renv_library, .libPaths()))
 
 required <- c("pkgload", "shiny", "duckdb", "DBI")
 missing <- required[!vapply(required, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing) > 0) {
-  stop("Missing R packages in renv library: ", paste(missing, collapse = ", "), ". Run renv::restore().", call. = FALSE)
+  stop("Missing R packages in project-root renv library: ", paste(missing, collapse = ", "), ". From the project root, run renv::restore().", call. = FALSE)
 }
 
-bundle <- file.path(root, "inst", "htmlwidgets", "lib", "gwalkr", "gwalkr-app.iife.js")
+bundle <- file.path(package_root, "inst", "htmlwidgets", "lib", "gwalkr", "gwalkr-app.iife.js")
 if (!file.exists(bundle)) {
   stop("Missing built widget bundle. Run `cd web_app && yarn install && yarn run build` before E2E.", call. = FALSE)
 }
 
-pkgload::load_all(root, quiet = TRUE, export_all = TRUE)
+pkgload::load_all(package_root, quiet = TRUE, export_all = TRUE)
 
 parquet_dir <- tempfile("gwalkr-e2e-parquet-")
 dir.create(parquet_dir)
