@@ -15,6 +15,17 @@ gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExc
 
   filter_func <- function(data, req) {
     query <- parseQueryString(req$QUERY_STRING)
+    validation <- validate_kernel_sql(query$sql)
+    if (!validation$ok) {
+      return(httpResponse(
+        status = 400L,
+        content_type = "application/json",
+        content = toJSON(
+          list(error = validation$message),
+          auto_unbox = TRUE
+        )
+      ))
+    }
 
     res <- duckdb_get_data(query$sql)
     res <- convert_timestamps_in_df(res)

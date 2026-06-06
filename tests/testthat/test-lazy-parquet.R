@@ -11,8 +11,8 @@ test_that("DuckDB schema maps to Graphic Walker fields", {
 
   expect_equal(vapply(fields, `[[`, character(1), "name"), c("id", "category", "event date", "latitude"))
   expect_equal(fields[[1]]$fid, fname_encode("id"))
-  expect_equal(fields[[1]]$semanticType, "quantitative")
-  expect_equal(fields[[1]]$analyticType, "measure")
+  expect_equal(fields[[1]]$semanticType, "nominal")
+  expect_equal(fields[[1]]$analyticType, "dimension")
   expect_equal(fields[[2]]$semanticType, "nominal")
   expect_equal(fields[[2]]$analyticType, "dimension")
   expect_equal(fields[[3]]$semanticType, "temporal")
@@ -45,7 +45,30 @@ test_that("Parquet paths normalize files and directories", {
 
   expect_equal(normalize_parquet_path(file), normalizePath(file, mustWork = TRUE))
   expect_match(normalize_parquet_path(dir), "\\*\\*/\\*\\.parquet$")
-  expect_equal(normalize_parquet_path("data/**/*.parquet"), "data/**/*.parquet")
+  glob <- file.path(dir, "**", "*.parquet")
+  expect_equal(normalize_parquet_path(glob), glob)
+})
+
+test_that("Parquet path validation rejects empty directories and unmatched globs", {
+  dir <- withr::local_tempdir()
+  expect_error(normalize_parquet_path(dir), "does not contain any Parquet")
+  expect_error(normalize_parquet_path(file.path(dir, "*.parquet")), "did not match any files")
+})
+
+test_that("lazy schema treats numeric IDs and codes as dimensions", {
+  schema <- data.frame(
+    column_name = c("VendorID", "payment_type", "fare_amount"),
+    column_type = c("BIGINT", "INTEGER", "DOUBLE"),
+    stringsAsFactors = FALSE
+  )
+
+  fields <- raw_fields_from_duckdb_schema(schema)
+  expect_equal(fields[[1]]$semanticType, "nominal")
+  expect_equal(fields[[1]]$analyticType, "dimension")
+  expect_equal(fields[[2]]$semanticType, "nominal")
+  expect_equal(fields[[2]]$analyticType, "dimension")
+  expect_equal(fields[[3]]$semanticType, "quantitative")
+  expect_equal(fields[[3]]$analyticType, "measure")
 })
 
 test_that("encoded select list quotes source and target identifiers", {
@@ -91,4 +114,31 @@ test_that("lazy Parquet registration creates a queryable view", {
 
   expect_equal(count$n[[1]], 2)
   expect_equal(filtered$id[[1]], 2)
+})
+
+test_that("DuckDB data queries preserve zero-row data frames", {
+  skip_if_not_installed("duckdb")
+  withr::local_options(list(GWalkR.loadIcu = FALSE))
+
+  duckdb_register_con(data.frame(id = 1:2, value = c(10, 20)))
+  withr::defer(duckdb_unregister_con(), testthat::teardown_env())
+
+  result <- duckdb_get_data("SELECT * FROM gwalkr_mid_table WHERE id > 10")
+  expect_s3_class(result, "data.frame")
+  expect_equal(nrow(result), 0)
+  expect_equal(names(result), c("id", "value"))
+})
+
+test_that("kernel SQL guard allows chart reads and rejects unsafe SQL", {
+  allowed <- validate_kernel_sql("SELECT count(*) AS n FROM \"gwalkr_mid_table\" WHERE \"category\" = 'a;b' LIMIT 1")
+  expect_true(allowed$ok)
+
+  expect_false(validate_kernel_sql("SELECT * FROM \"gwalkr_mid_table\"; DROP VIEW \"gwalkr_mid_table\"")$ok)
+  expect_false(validate_kernel_sql("COPY (SELECT * FROM gwalkr_mid_table) TO '/tmp/out.csv'")$ok)
+  expect_false(validate_kernel_sql("SELECT * FROM read_parquet('/tmp/data.parquet')")$ok)
+  expect_false(validate_kernel_sql("SELECT * FROM '/tmp/data.parquet', gwalkr_mid_table")$ok)
+  expect_false(validate_kernel_sql("INSTALL httpfs")$ok)
+  expect_false(validate_kernel_sql("SELECT * FROM information_schema.tables")$ok)
+  expect_false(validate_kernel_sql("SELECT 1")$ok)
+  expect_false(validate_kernel_sql("SELECT * FROM gwalkr_mid_table -- trailing comment")$ok)
 })

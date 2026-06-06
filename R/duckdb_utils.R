@@ -2,12 +2,32 @@ library(DBI)
 
 my_env <- new.env()
 
-duckdb_connect <- function(loadIcu = getOption("GWalkR.loadIcu", TRUE)) {
+duckdb_connect <- function(loadIcu = getOption("GWalkR.loadIcu", TRUE), installIcu = getOption("GWalkR.installIcu", FALSE)) {
   con <- dbConnect(duckdb::duckdb(), ":memory:")
   if (loadIcu) {
-    dbExecute(con, "INSTALL icu")
-    dbExecute(con, "LOAD icu")
-    dbExecute(con, "SET GLOBAL TimeZone = 'UTC'")
+    icu_loaded <- tryCatch({
+      dbExecute(con, "LOAD icu")
+      TRUE
+    }, error = function(e) {
+      FALSE
+    })
+
+    if (!icu_loaded && isTRUE(installIcu)) {
+      icu_loaded <- tryCatch({
+        dbExecute(con, "INSTALL icu")
+        dbExecute(con, "LOAD icu")
+        TRUE
+      }, error = function(e) {
+        warning("DuckDB ICU extension could not be installed or loaded: ", conditionMessage(e), call. = FALSE)
+        FALSE
+      })
+    } else if (!icu_loaded) {
+      warning("DuckDB ICU extension is not available. Set options(GWalkR.installIcu = TRUE) to allow runtime installation.", call. = FALSE)
+    }
+
+    if (icu_loaded) {
+      dbExecute(con, "SET GLOBAL TimeZone = 'UTC'")
+    }
   }
   con
 }
@@ -18,7 +38,7 @@ duckdb_register_con <- function(df) {
 }
 
 duckdb_register_parquet <- function(path, columnSpecs = list(), hivePartitioning = TRUE, unionByName = FALSE) {
-  my_env$con <- duckdb_connect()
+  my_env$con <- duckdb_connect(loadIcu = getOption("GWalkR.loadIcu", FALSE))
   registered <- FALSE
   on.exit({
     if (!registered) {
@@ -57,10 +77,7 @@ duckdb_get_field_meta <- function() {
 
 duckdb_get_data <- function(sql) {
   if (exists("con", envir = my_env)) {
-    result <- dbGetQuery(my_env$con, sql)
-    if (nrow(result) > 0) {
-      return(result)
-    }
+    dbGetQuery(my_env$con, sql)
   } else {
     stop("Database connection not found.")
   }

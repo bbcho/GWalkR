@@ -6,6 +6,7 @@ const path = require('path');
 const root = path.resolve(__dirname, '..', '..');
 const port = Number(process.env.GWALKR_E2E_PORT || 3857);
 const baseURL = `http://127.0.0.1:${port}`;
+const encodedId = 'aWQ=';
 const encodedCategory = 'Y2F0ZWdvcnk=';
 const encodedValue = 'dmFsdWU=';
 
@@ -123,6 +124,16 @@ test.describe('lazy Parquet GWalkR', () => {
         const response = await request.get(endpointURL.toString());
         expect(response.ok()).toBeTruthy();
         expect(await response.json()).toEqual([{ n: 2 }]);
+
+        endpointURL.searchParams.set('sql', `SELECT * FROM "gwalkr_mid_table" WHERE "${encodedId}" > 10`);
+        const emptyResponse = await request.get(endpointURL.toString());
+        expect(emptyResponse.ok()).toBeTruthy();
+        expect(await emptyResponse.json()).toEqual([]);
+
+        endpointURL.searchParams.set('sql', "SELECT * FROM read_parquet('/tmp/gwalkr-out.parquet')");
+        const blockedResponse = await request.get(endpointURL.toString());
+        expect(blockedResponse.status()).toBe(400);
+        expect((await blockedResponse.json()).error).toContain('blocked SQL token');
 
         await page.getByRole('tab', { name: 'Visualization' }).click();
 

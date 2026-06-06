@@ -36,12 +36,12 @@ gwalkr_parquet <- function(path, lang = "en", dark = "light", columnSpecs = list
   if (!is.null(visConfig) && !is.null(visConfigFile)) stop("visConfig and visConfigFile are mutually exclusive")
 
   lang <- match.arg(lang, choices = c("en", "ja", "zh"))
-  normalize_parquet_path(path)
+  normalized_path <- normalize_parquet_path(path)
   validate_columnSpecs(columnSpecs)
 
   if (!is.null(visConfigFile)) {
     visConfig <- readLines(visConfigFile, warn=FALSE)
   }
 
-  gwalkr_parquet_kernel(path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName)
+  gwalkr_parquet_kernel(normalized_path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName)
 }

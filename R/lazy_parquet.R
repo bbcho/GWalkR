@@ -10,10 +10,12 @@ normalize_parquet_path <- function(path) {
   }
 
   if (is_glob_path(path)) {
+    validate_parquet_glob_path(path)
     return(path)
   }
 
   if (dir.exists(path)) {
+    validate_parquet_directory(path)
     return(file.path(normalizePath(path, mustWork = TRUE), "**", "*.parquet"))
   }
 
@@ -22,6 +24,53 @@ normalize_parquet_path <- function(path) {
   }
 
   stop("path must point to an existing Parquet file, directory, or glob")
+}
+
+validate_parquet_directory <- function(path) {
+  parquet_files <- list.files(
+    path,
+    pattern = "[.]parquet$",
+    recursive = TRUE,
+    full.names = TRUE,
+    ignore.case = TRUE
+  )
+  if (length(parquet_files) == 0) {
+    stop("path directory does not contain any Parquet files")
+  }
+  invisible(path)
+}
+
+glob_base_dir <- function(path) {
+  first_glob <- regexpr("[*?\\[]", path, perl = TRUE)
+  if (first_glob[[1]] < 0) {
+    return(dirname(path))
+  }
+
+  prefix <- substr(path, 1, first_glob[[1]] - 1)
+  if (!nzchar(prefix)) {
+    return(".")
+  }
+  if (grepl("[/\\\\]$", prefix)) {
+    return(sub("[/\\\\]+$", "", prefix))
+  }
+  dirname(prefix)
+}
+
+validate_parquet_glob_path <- function(path) {
+  base_dir <- glob_base_dir(path)
+  if (!dir.exists(base_dir)) {
+    stop("path glob base directory does not exist")
+  }
+
+  matches <- Sys.glob(path)
+  if (length(matches) == 0 && !grepl("\\*\\*", path)) {
+    stop("path glob did not match any files")
+  }
+  if (length(matches) > 0 && !any(tolower(tools::file_ext(matches)) == "parquet")) {
+    stop("path glob did not match any Parquet files")
+  }
+
+  invisible(path)
 }
 
 sql_bool <- function(value, name) {
@@ -78,6 +127,11 @@ is_duckdb_temporal_type <- function(column_type) {
   grepl("^(DATE|TIME|TIMESTAMP)", type) || type %in% c("TIMESTAMPTZ")
 }
 
+is_likely_identifier_field <- function(field_name) {
+  normalized <- gsub("[^a-z0-9]+", "_", tolower(as.character(field_name)))
+  grepl("(^id$|_id$|id$|^key$|_key$|key$|^code$|_code$|code$|^type$|_type$|type$|^flag$|_flag$|flag$)", normalized)
+}
+
 duckdb_field_meta_type <- function(column_type) {
   type <- normalize_duckdb_type(column_type)
   if (grepl("TIMESTAMP.*TIME ZONE", type) || type %in% c("TIMESTAMPTZ")) {
@@ -93,17 +147,26 @@ duckdb_field_meta_type <- function(column_type) {
 }
 
 infer_semantic_from_duckdb_type <- function(column_type, field_name) {
-  if (is_geo_field(field_name) || is_duckdb_numeric_type(column_type)) {
+  if (is_geo_field(field_name)) {
     return("quantitative")
   }
   if (is_duckdb_temporal_type(column_type)) {
     return("temporal")
+  }
+  if (is_duckdb_numeric_type(column_type) && is_likely_identifier_field(field_name)) {
+    return("nominal")
+  }
+  if (is_duckdb_numeric_type(column_type)) {
+    return("quantitative")
   }
   "nominal"
 }
 
 infer_analytic_from_duckdb_type <- function(column_type, field_name) {
   if (is_geo_field(field_name)) {
+    return("dimension")
+  }
+  if (is_duckdb_numeric_type(column_type) && is_likely_identifier_field(field_name)) {
     return("dimension")
   }
   if (is_duckdb_numeric_type(column_type)) {
