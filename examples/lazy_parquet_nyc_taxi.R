@@ -88,7 +88,10 @@ if (!launch) {
 
 # Avoid DuckDB extension downloads in local examples. Set this to TRUE if you
 # specifically need DuckDB's ICU timezone extension.
-options(GWalkR.loadIcu = tolower(Sys.getenv("GWALKR_LOAD_ICU", "false")) %in% c("true", "t", "1", "yes", "y"))
+options(
+  GWalkR.loadIcu = tolower(Sys.getenv("GWALKR_LOAD_ICU", "false")) %in% c("true", "t", "1", "yes", "y"),
+  GWalkR.installIcu = tolower(Sys.getenv("GWALKR_INSTALL_ICU", "false")) %in% c("true", "t", "1", "yes", "y")
+)
 
 message("Launching gwalkr_parquet() over ", data_dir)
 GWalkR::gwalkr_parquet(

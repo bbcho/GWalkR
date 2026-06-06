@@ -21,3 +21,5 @@ To only download and inspect the dataset without launching Shiny:
 ```bash
 GWALKR_LAUNCH=false Rscript --vanilla examples/lazy_parquet_nyc_taxi.R
 ```
+
+The example disables DuckDB ICU loading by default to avoid runtime extension installation. To load ICU for timezone handling, set `GWALKR_LOAD_ICU=true`; to also allow DuckDB to install the extension at runtime, set `GWALKR_INSTALL_ICU=true`.
