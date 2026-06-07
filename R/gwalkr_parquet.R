@@ -20,6 +20,8 @@
 #' @param toolbarExclude An optional list of strings to exclude tools from toolbar UI.
 #' @param hivePartitioning Whether DuckDB should infer Hive partition columns. Default is TRUE.
 #' @param unionByName Whether DuckDB should union mismatched Parquet schemas by name. Default is FALSE.
+#' @param autoTemporalDrill Whether dropped raw temporal fields should be replaced with a visible date drill field. Default is TRUE.
+#' @param autoTemporalDrillMaxGroups Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.
 #'
 #' @return A Shiny-backed GWalkR interface when called interactively.
 #'
@@ -29,7 +31,7 @@
 #' }
 #'
 #' @export
-gwalkr_parquet <- function(path, lang = "en", dark = "light", columnSpecs = list(), visConfig = NULL, visConfigFile = NULL, toolbarExclude = list(), hivePartitioning = TRUE, unionByName = FALSE) {
+gwalkr_parquet <- function(path, lang = "en", dark = "light", columnSpecs = list(), visConfig = NULL, visConfigFile = NULL, toolbarExclude = list(), hivePartitioning = TRUE, unionByName = FALSE, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   if (!requireNamespace("duckdb", quietly = TRUE)) {
     stop("The 'duckdb' package is required for gwalkr_parquet(). Please install it with install.packages('duckdb').", call. = FALSE)
   }
@@ -43,5 +45,5 @@ gwalkr_parquet <- function(path, lang = "en", dark = "light", columnSpecs = list
     visConfig <- readLines(visConfigFile, warn=FALSE)
   }
 
-  gwalkr_parquet_kernel(normalized_path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName)
+  gwalkr_parquet_kernel(normalized_path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName, autoTemporalDrill, autoTemporalDrillMaxGroups)
 }

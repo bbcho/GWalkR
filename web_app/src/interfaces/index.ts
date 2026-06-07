@@ -14,6 +14,8 @@ export interface IAppPropsWithKernel extends IAppPropsBase {
     useKernel: true;
     fieldMetas: { key: string; type: string }[];
     endpointPath: string;
+    autoTemporalDrill?: boolean;
+    autoTemporalDrillMaxGroups?: number;
 }
 
 export interface IAppPropsWithoutKernel extends IAppPropsBase {

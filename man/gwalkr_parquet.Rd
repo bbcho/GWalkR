@@ -13,7 +13,9 @@ gwalkr_parquet(
   visConfigFile = NULL,
   toolbarExclude = list(),
   hivePartitioning = TRUE,
-  unionByName = FALSE
+  unionByName = FALSE,
+  autoTemporalDrill = TRUE,
+  autoTemporalDrillMaxGroups = 1000L
 )
 }
 \arguments{
@@ -34,6 +36,10 @@ gwalkr_parquet(
 \item{hivePartitioning}{Whether DuckDB should infer Hive partition columns. Default is TRUE.}
 
 \item{unionByName}{Whether DuckDB should union mismatched Parquet schemas by name. Default is FALSE.}
+
+\item{autoTemporalDrill}{Whether dropped raw temporal fields should be replaced with a visible date drill field. Default is TRUE.}
+
+\item{autoTemporalDrillMaxGroups}{Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.}
 }
 \value{
 A Shiny-backed GWalkR interface when called interactively.

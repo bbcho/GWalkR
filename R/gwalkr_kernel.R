@@ -9,9 +9,23 @@ convert_timestamps_in_df <- function(df) {
   return(df)
 }
 
-gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExclude) {
+validate_auto_temporal_drill_options <- function(autoTemporalDrill, autoTemporalDrillMaxGroups) {
+  if (!is.logical(autoTemporalDrill) || length(autoTemporalDrill) != 1 || is.na(autoTemporalDrill)) {
+    stop("autoTemporalDrill must be TRUE or FALSE", call. = FALSE)
+  }
+  if (!is.numeric(autoTemporalDrillMaxGroups) || length(autoTemporalDrillMaxGroups) != 1 || is.na(autoTemporalDrillMaxGroups) || autoTemporalDrillMaxGroups < 1) {
+    stop("autoTemporalDrillMaxGroups must be a positive number", call. = FALSE)
+  }
+  list(
+    autoTemporalDrill = isTRUE(autoTemporalDrill),
+    autoTemporalDrillMaxGroups = as.integer(autoTemporalDrillMaxGroups)
+  )
+}
+
+gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExclude, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   cat("GWalkR kernel mode initialized...\n")
   cat("Note: The console is unavailable while running a Shiny app. You can stop the app to use the console.\n")
+  auto_temporal_options <- validate_auto_temporal_drill_options(autoTemporalDrill, autoTemporalDrillMaxGroups)
 
   filter_func <- function(data, req) {
     query <- parseQueryString(req$QUERY_STRING)
@@ -73,7 +87,9 @@ gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExc
         toolbarExclude = toolbarExclude,
         useKernel = TRUE,
         fieldMetas = source$fieldMetas,
-        endpointPath = path
+        endpointPath = path,
+        autoTemporalDrill = auto_temporal_options$autoTemporalDrill,
+        autoTemporalDrillMaxGroups = auto_temporal_options$autoTemporalDrillMaxGroups
       )
 
       output$gwalkr_kernel = renderGwalkr({
@@ -98,7 +114,7 @@ gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExc
   app
 }
 
-gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude) {
+gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   app <- gwalkr_kernel_app(
     register_source = function() {
       duckdb_register_con(data)
@@ -110,12 +126,14 @@ gwalkr_kernel <- function(data, lang, dark, rawFields, visConfig, toolbarExclude
     lang = lang,
     dark = dark,
     visConfig = visConfig,
-    toolbarExclude = toolbarExclude
+    toolbarExclude = toolbarExclude,
+    autoTemporalDrill = autoTemporalDrill,
+    autoTemporalDrillMaxGroups = autoTemporalDrillMaxGroups
   )
   if (interactive()) app
 }
 
-gwalkr_parquet_kernel <- function(path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName) {
+gwalkr_parquet_kernel <- function(path, lang, dark, columnSpecs, visConfig, toolbarExclude, hivePartitioning, unionByName, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   app <- gwalkr_kernel_app(
     register_source = function() {
       duckdb_register_parquet(path, columnSpecs, hivePartitioning, unionByName)
@@ -123,7 +141,9 @@ gwalkr_parquet_kernel <- function(path, lang, dark, columnSpecs, visConfig, tool
     lang = lang,
     dark = dark,
     visConfig = visConfig,
-    toolbarExclude = toolbarExclude
+    toolbarExclude = toolbarExclude,
+    autoTemporalDrill = autoTemporalDrill,
+    autoTemporalDrillMaxGroups = autoTemporalDrillMaxGroups
   )
   if (interactive()) app
 }

@@ -132,6 +132,8 @@ test_that("DuckDB data queries preserve zero-row data frames", {
 test_that("kernel SQL guard allows chart reads and rejects unsafe SQL", {
   allowed <- validate_kernel_sql("SELECT count(*) AS n FROM \"gwalkr_mid_table\" WHERE \"category\" = 'a;b' LIMIT 1")
   expect_true(allowed$ok)
+  temporal_probe <- validate_kernel_sql("SELECT approx_count_distinct(date_trunc('hour', \"event_time\")) AS \"hour\" FROM \"gwalkr_mid_table\"")
+  expect_true(temporal_probe$ok)
 
   expect_false(validate_kernel_sql("SELECT * FROM \"gwalkr_mid_table\"; DROP VIEW \"gwalkr_mid_table\"")$ok)
   expect_false(validate_kernel_sql("COPY (SELECT * FROM gwalkr_mid_table) TO '/tmp/out.csv'")$ok)
@@ -142,4 +144,17 @@ test_that("kernel SQL guard allows chart reads and rejects unsafe SQL", {
   expect_false(validate_kernel_sql("SELECT 1")$ok)
   expect_false(validate_kernel_sql("SELECT 1 AS \"gwalkr_mid_table\"")$ok)
   expect_false(validate_kernel_sql("SELECT * FROM gwalkr_mid_table -- trailing comment")$ok)
+})
+
+test_that("auto temporal drill options validate", {
+  expect_equal(
+    validate_auto_temporal_drill_options(TRUE, 1000),
+    list(autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L)
+  )
+  expect_equal(
+    validate_auto_temporal_drill_options(FALSE, 25.8),
+    list(autoTemporalDrill = FALSE, autoTemporalDrillMaxGroups = 25L)
+  )
+  expect_error(validate_auto_temporal_drill_options(NA, 1000), "autoTemporalDrill")
+  expect_error(validate_auto_temporal_drill_options(TRUE, 0), "autoTemporalDrillMaxGroups")
 })

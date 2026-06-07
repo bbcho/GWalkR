@@ -7,8 +7,8 @@ const root = path.resolve(__dirname, '..', '..');
 const port = Number(process.env.GWALKR_E2E_PORT || 3857);
 const baseURL = `http://127.0.0.1:${port}`;
 const encodedId = 'aWQ=';
-const encodedCategory = 'Y2F0ZWdvcnk=';
 const encodedValue = 'dmFsdWU=';
+const encodedEventTime = 'ZXZlbnRfdGltZQ==';
 
 function waitForHttp(url, timeoutMs = 30000) {
     const started = Date.now();
@@ -123,7 +123,7 @@ test.describe('lazy Parquet GWalkR', () => {
         endpointURL.searchParams.set('sql', 'SELECT count(*) AS n FROM "gwalkr_mid_table" LIMIT 1');
         const response = await request.get(endpointURL.toString());
         expect(response.ok()).toBeTruthy();
-        expect(await response.json()).toEqual([{ n: 2 }]);
+        expect(await response.json()).toEqual([{ n: 1201 }]);
 
         endpointURL.searchParams.set('sql', `SELECT * FROM "gwalkr_mid_table" WHERE "${encodedId}" > 10`);
         const emptyResponse = await request.get(endpointURL.toString());
@@ -137,22 +137,25 @@ test.describe('lazy Parquet GWalkR', () => {
 
         await page.getByRole('tab', { name: 'Visualization' }).click();
 
-        await dragFieldToChannel(page, 'category', 'X-Axis');
+        await dragFieldToChannel(page, 'event_time', 'X-Axis');
+        await expect(page.getByText('Auto: hour(event_time)').first()).toBeVisible({ timeout: 30000 });
+
         const chartResponse = page.waitForResponse((response) => {
             if (!response.url().includes('sql=') || !response.ok()) {
                 return false;
             }
             const sql = new URL(response.url()).searchParams.get('sql') || '';
-            return sql.includes('gwalkr_mid_table') && sql.includes(encodedCategory) && sql.includes(encodedValue);
+            return sql.includes('gwalkr_mid_table') && sql.includes("DATE_TRUNC('HOUR'") && sql.includes(encodedEventTime) && sql.includes(encodedValue);
         }, { timeout: 30000 });
         await dragFieldToChannel(page, 'value', 'Y-Axis');
         const chartEndpointResponse = await chartResponse;
 
         const sql = new URL(chartEndpointResponse.url()).searchParams.get('sql') || '';
         expect(sql).toContain('gwalkr_mid_table');
-        expect(sql).toContain(encodedCategory);
+        expect(sql).toContain("DATE_TRUNC('HOUR'");
+        expect(sql).toContain(encodedEventTime);
         expect(sql).toContain(encodedValue);
         expect(sql).not.toMatch(/LIMIT\s+50000/i);
-        expect(sqlRequests.some((requestSql) => requestSql.includes(encodedCategory) && requestSql.includes(encodedValue))).toBeTruthy();
+        expect(sqlRequests.some((requestSql) => requestSql.includes('approx_count_distinct') && requestSql.includes(encodedEventTime))).toBeTruthy();
     });
 });

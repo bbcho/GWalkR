@@ -1,19 +1,14 @@
 import type { IDataQueryPayload, IRow } from "@kanaries/graphic-walker/interfaces";
 import { parser_dsl_with_meta } from "@kanaries/gw-dsl-parser";
 
-const sendHTTPData = (sql: string, endpointPath: string) => {
-    return new Promise((resolve, reject) => {
-        fetch(`${endpointPath}&sql=${encodeURIComponent(sql)}`)
-            .then((response) => response.json())
-            .then((data) => {
-                resolve(data);
-            })
-            .catch((error) => {
-                console.error("Error:", error);
-                reject(error);
-            });
-    });
-};
+export async function queryKernelSql(sql: string, endpointPath: string): Promise<IRow[]> {
+    const response = await fetch(`${endpointPath}&sql=${encodeURIComponent(sql)}`);
+    const data = await response.json();
+    if (!response.ok) {
+        throw new Error(data?.error ?? `Kernel query failed with status ${response.status}`);
+    }
+    return (data ?? []) as IRow[];
+}
 
 export function getDataFromKernelBySql(fieldMetas: { key: string; type: string }[], endpointPath: string) {
     return async (payload: IDataQueryPayload) => {
@@ -22,7 +17,6 @@ export function getDataFromKernelBySql(fieldMetas: { key: string; type: string }
             JSON.stringify(payload),
             JSON.stringify({ gwalkr_mid_table: fieldMetas })
         );
-        const result = (await sendHTTPData(sql, endpointPath)) ?? [];
-        return result as IRow[];
+        return queryKernelSql(sql, endpointPath);
     };
 }

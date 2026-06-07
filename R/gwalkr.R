@@ -25,6 +25,8 @@
 #' @param visConfigFile An optional config file path to reproduce your chart. You can download the file by clicking "export config" button then "download" button on the GWalkR interface.
 #' @param toolbarExclude An optional list of strings to exclude the tools from toolbar UI. However, Kanaries brand info is not allowed to be removed or changed unless you are granted with special permission.
 #' @param kernelComputation An optional boolean to enable the kernel mode computation which is much more efficient. Requires duckdb package installed. Default is FALSE.
+#' @param autoTemporalDrill Whether kernel mode should automatically replace dropped raw temporal fields with a visible date drill field. Default is TRUE.
+#' @param autoTemporalDrillMaxGroups Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.
 #'
 #' @return An \code{htmlwidget} object that can be rendered in R environments
 #'
@@ -33,7 +35,7 @@
 #' gwalkr(mtcars)
 #'
 #' @export
-gwalkr <- function(data, lang = "en", dark = "light", columnSpecs = list(), visConfig = NULL, visConfigFile = NULL, toolbarExclude = list(), kernelComputation = FALSE) {
+gwalkr <- function(data, lang = "en", dark = "light", columnSpecs = list(), visConfig = NULL, visConfigFile = NULL, toolbarExclude = list(), kernelComputation = FALSE, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   if (!is.data.frame(data)) stop("data must be a data frame")
   if (!is.null(visConfig) && !is.null(visConfigFile)) stop("visConfig and visConfigFile are mutually exclusive")
   lang <- match.arg(lang, choices = c("en", "ja", "zh"))
@@ -50,7 +52,7 @@ gwalkr <- function(data, lang = "en", dark = "light", columnSpecs = list(), visC
   }
 
   if (kernelComputation) {
-    gwalkr_kernel(data, lang, dark, rawFields, visConfig, toolbarExclude)
+    gwalkr_kernel(data, lang, dark, rawFields, visConfig, toolbarExclude, autoTemporalDrill, autoTemporalDrillMaxGroups)
   } else {
     x = list(
       dataSource = toJSON(data, na='null'),
