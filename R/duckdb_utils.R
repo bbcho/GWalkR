@@ -66,10 +66,8 @@ duckdb_unregister_con <- function(df) {
 
 duckdb_get_field_meta <- function() {
   if (exists("con", envir = my_env)) {
-    result <- dbGetQuery(my_env$con, 'SELECT * FROM gwalkr_mid_table LIMIT 1')
-    if (nrow(result) > 0) {
-      return(get_data_meta_type(result))
-    }
+    result <- dbGetQuery(my_env$con, 'SELECT * FROM gwalkr_mid_table WHERE 1 = 0')
+    return(get_data_meta_type(result))
   } else {
     stop("Database connection not found.")
   }

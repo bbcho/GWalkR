@@ -152,6 +152,7 @@ test.describe('lazy Parquet GWalkR', () => {
         expect(sql).toContain('gwalkr_mid_table');
         expect(sql).toContain(encodedCategory);
         expect(sql).toContain(encodedValue);
+        expect(sql).not.toMatch(/LIMIT\s+50000/i);
         expect(sqlRequests.some((requestSql) => requestSql.includes(encodedCategory) && requestSql.includes(encodedValue))).toBeTruthy();
     });
 });
