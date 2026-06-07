@@ -96,9 +96,15 @@ test.describe('lazy Parquet GWalkR', () => {
 
     test('renders without embedding raw rows and serves SQL endpoint data', async ({ page, request }) => {
         const endpointRequests = [];
+        const consoleWarnings = [];
         page.on('request', (req) => {
             if (req.url().includes('sql=')) {
                 endpointRequests.push(req.url());
+            }
+        });
+        page.on('console', (msg) => {
+            if (msg.type() === 'warning') {
+                consoleWarnings.push(msg.text());
             }
         });
         await page.goto(baseURL);
@@ -145,6 +151,8 @@ test.describe('lazy Parquet GWalkR', () => {
         await expect(page.getByText('MONTH(event_time)').first()).not.toBeVisible({ timeout: 30000 });
         await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
         await expect(page.getByText('MONTH(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
+        await expect(page.getByText('DAY(event_time)').first()).toBeVisible({ timeout: 30000 });
 
         const chartResponse = page.waitForResponse((response) => {
             if (!response.url().includes('sql=') || !response.ok()) {
@@ -153,23 +161,49 @@ test.describe('lazy Parquet GWalkR', () => {
             const sql = new URL(response.url()).searchParams.get('sql') || '';
             return (
                 sql.includes('gwalkr_mid_table') &&
-                sql.includes("DATE_TRUNC('YEAR'") &&
-                sql.includes("DATE_TRUNC('QUARTER'") &&
-                sql.includes("DATE_TRUNC('MONTH'") &&
+                /EXTRACT\s*\(\s*YEAR\s+FROM/i.test(sql) &&
+                /EXTRACT\s*\(\s*QUARTER\s+FROM/i.test(sql) &&
+                /EXTRACT\s*\(\s*MONTH\s+FROM/i.test(sql) &&
+                /EXTRACT\s*\(\s*DAY\s+FROM/i.test(sql) &&
                 sql.includes(encodedEventTime) &&
                 sql.includes(encodedValue)
             );
         }, { timeout: 30000 });
         await dragFieldToChannel(page, 'value', 'Y-Axis');
         const chartEndpointResponse = await chartResponse;
+        const chartRows = await chartEndpointResponse.json();
 
         const sql = new URL(chartEndpointResponse.url()).searchParams.get('sql') || '';
         expect(sql).toContain('gwalkr_mid_table');
-        expect(sql).toContain("DATE_TRUNC('YEAR'");
-        expect(sql).toContain("DATE_TRUNC('QUARTER'");
-        expect(sql).toContain("DATE_TRUNC('MONTH'");
+        expect(sql).toMatch(/EXTRACT\s*\(\s*YEAR\s+FROM/i);
+        expect(sql).toMatch(/EXTRACT\s*\(\s*QUARTER\s+FROM/i);
+        expect(sql).toMatch(/EXTRACT\s*\(\s*MONTH\s+FROM/i);
+        expect(sql).toMatch(/EXTRACT\s*\(\s*DAY\s+FROM/i);
+        expect(sql).not.toContain('DATE_TRUNC');
         expect(sql).toContain(encodedEventTime);
         expect(sql).toContain(encodedValue);
         expect(sql).not.toMatch(/LIMIT\s+50000/i);
+        expect(chartRows.length).toBeGreaterThan(0);
+        expect(chartRows.some((row) => Number(row[`${encodedValue}_sum`]) > 0)).toBeTruthy();
+
+        const canvas = page.locator('canvas.marks').first();
+        await expect(canvas).toBeVisible({ timeout: 30000 });
+        const pixels = await canvas.evaluate((node) => {
+            const context = node.getContext('2d');
+            const data = context.getImageData(0, 0, node.width, node.height).data;
+            let nonWhite = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const visible = data[i + 3] !== 0;
+                const white = data[i] > 245 && data[i + 1] > 245 && data[i + 2] > 245;
+                if (visible && !white) {
+                    nonWhite += 1;
+                }
+            }
+            return { width: node.width, height: node.height, nonWhite };
+        });
+        expect(pixels.width).toBeGreaterThan(0);
+        expect(pixels.height).toBeGreaterThan(0);
+        expect(pixels.nonWhite).toBeGreaterThan(100);
+        expect(consoleWarnings.filter((text) => text.includes('encoding should be discrete'))).toEqual([]);
     });
 });

@@ -163,10 +163,10 @@ index 106f2c3..ff10ad3 100644
 +  return (n = e.expression) == null ? void 0 : n.params.find((i) => i.type === t)?.value;
 +}, GWR_LINT_DATE_DRILL_ORIGIN_FID = (e) => {
 +  var t;
-+  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_LINT_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
++  return e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature") ? GWR_LINT_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
 +}, GWR_LINT_IS_DATE_DRILL_FIELD = (e) => {
 +  var t;
-+  return (e == null ? void 0 : e.computed) === !0 && ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill";
++  return (e == null ? void 0 : e.computed) === !0 && e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature");
 +}, GWR_LINT_IS_DATE_DRILL_CONTINUATION = (e, t) => {
 +  const n = t[t.length - 1];
 +  return GWR_LINT_IS_DATE_DRILL_FIELD(e) && GWR_LINT_IS_DATE_DRILL_FIELD(n) && GWR_LINT_DATE_DRILL_ORIGIN_FID(e) === GWR_LINT_DATE_DRILL_ORIGIN_FID(n);
@@ -183,7 +183,7 @@ index 106f2c3..ff10ad3 100644
      };
    },
    forceAnalyticType(e) {
-@@ -23477,8 +23490,79 @@ Nl.finishDraft.bind(Nl);
+@@ -23477,8 +23490,78 @@ Nl.finishDraft.bind(Nl);
  const NHe = $E;
  var Et;
  (function(e) {
@@ -203,16 +203,16 @@ index 106f2c3..ff10ad3 100644
 +  return (n = e.expression) == null ? void 0 : n.params.find((i) => i.type === t)?.value;
 +}, GWR_DATE_DRILL_ORIGIN_FID = (e) => {
 +  var t;
-+  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
++  return e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature") ? GWR_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
 +}, GWR_DATE_DRILL_ORIGIN_NAME = (e) => {
 +  var t;
-+  return e.basename || (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "field") : void 0) || e.name || e.fid;
++  return e.basename || (e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature") ? GWR_DATE_DRILL_PARAM(e, "field") : void 0) || e.name || e.fid;
 +}, GWR_DATE_DRILL_LEVEL = (e) => {
 +  var t;
-+  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "value") : void 0;
++  return e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature") ? GWR_DATE_DRILL_PARAM(e, "value") : void 0;
 +}, GWR_IS_DATE_DRILL_FIELD = (e) => {
 +  var t;
-+  return (e == null ? void 0 : e.computed) === !0 && ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill";
++  return (e == null ? void 0 : e.computed) === !0 && e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature");
 +}, GWR_FIND_DATE_DRILL_RUN = (e, t) => {
 +  const n = GWR_DATE_DRILL_ORIGIN_FID(e[t]);
 +  let i = t, r = t;
@@ -227,14 +227,13 @@ index 106f2c3..ff10ad3 100644
 +    fid: n,
 +    name: `${s}(${o})`,
 +    basename: o,
-+    semanticType: "temporal",
-+    analyticType: e.analyticType,
-+    aggName: "sum",
++    semanticType: "ordinal",
++    analyticType: "dimension",
 +    computed: !0,
-+    timeUnit: t,
++    tableauDateDrill: !0,
 +    offset: l,
 +    expression: {
-+      op: "dateTimeDrill",
++      op: "dateTimeFeature",
 +      as: n,
 +      params: [
 +        {
@@ -559,10 +558,11 @@ diff --git a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js b/node_module
 index c22efe3..e2e2263 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
-@@ -1,3 +1,10 @@
+@@ -1,3 +1,11 @@
 +const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
-+const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
-+const isDateDrillField = (field) => field?.computed === true && field.expression?.op === 'dateTimeDrill';
++const isTableauDateDrillField = (field) => field?.tableauDateDrill === true && (field.expression?.op === 'dateTimeDrill' || field.expression?.op === 'dateTimeFeature');
++const getDateDrillOriginFid = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const isDateDrillField = (field) => field?.computed === true && isTableauDateDrillField(field);
 +const isDateDrillContinuation = (field, acceptedFields) => {
 +    const previous = acceptedFields[acceptedFields.length - 1];
 +    return isDateDrillField(field) && isDateDrillField(previous) && getDateDrillOriginFid(field) === getDateDrillOriginFid(previous);
@@ -606,8 +606,9 @@ index c6b33fb..86daa7e 100644
 +    second: 'SECOND',
 +};
 +const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
-+const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
-+const getDateDrillOriginName = (field) => field.basename || (field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') : undefined) || field.name || field.fid;
++const isTableauDateDrillField = (field) => field?.tableauDateDrill === true && (field.expression?.op === 'dateTimeDrill' || field.expression?.op === 'dateTimeFeature');
++const getDateDrillOriginFid = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const getDateDrillOriginName = (field) => field.basename || (isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') : undefined) || field.name || field.fid;
 +const buildDateDrillField = (originField, drillLevel, newVarKey, format, offset) => {
 +    const originFid = getDateDrillOriginFid(originField);
 +    const originName = getDateDrillOriginName(originField);
@@ -617,14 +618,13 @@ index c6b33fb..86daa7e 100644
 +        fid: newVarKey,
 +        name: `${displayLevel}(${originName})`,
 +        basename: originName,
-+        semanticType: 'temporal',
-+        analyticType: originField.analyticType,
-+        aggName: 'sum',
++        semanticType: 'ordinal',
++        analyticType: 'dimension',
 +        computed: true,
-+        timeUnit: drillLevel,
++        tableauDateDrill: true,
 +        offset: drillOffset,
 +        expression: {
-+            op: 'dateTimeDrill',
++            op: 'dateTimeFeature',
 +            as: newVarKey,
 +            params: [
 +                {
@@ -684,16 +684,17 @@ diff --git a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
 index 35c01f9..3ccdbeb 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
-@@ -14,6 +14,24 @@ import { toChatMessage } from "../models/chat";
+@@ -14,6 +14,25 @@ import { toChatMessage } from "../models/chat";
  import { viewEncodingKeys } from "../models/visSpec";
  import { getAllFields, getViewEncodingFields } from './storeStateLib';
  const encodingKeys = Object.keys(emptyEncodings).filter((dkey) => !GLOBAL_CONFIG.META_FIELD_KEYS.includes(dkey));
 +const TABLEAU_DATE_DRILL_LEVELS = ['year', 'quarter', 'month', 'day', 'hour', 'minute', 'second'];
 +const POSITION_DATE_DRILL_CHANNELS = new Set(['rows', 'columns']);
 +const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
-+const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
-+const getDateDrillLevel = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'value') : undefined;
-+const isDateDrillField = (field) => field?.computed === true && field.expression?.op === 'dateTimeDrill';
++const isTableauDateDrillField = (field) => field?.tableauDateDrill === true && (field.expression?.op === 'dateTimeDrill' || field.expression?.op === 'dateTimeFeature');
++const getDateDrillOriginFid = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const getDateDrillLevel = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'value') : undefined;
++const isDateDrillField = (field) => field?.computed === true && isTableauDateDrillField(field);
 +const findDateDrillRun = (fields, index) => {
 +    const originFid = getDateDrillOriginFid(fields[index]);
 +    let start = index;
