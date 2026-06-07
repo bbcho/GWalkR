@@ -130,7 +130,7 @@ index 75513a1..99df561 100644
          field.analyticType === 'measure' && field.fid !== COUNT_FIELD_ID && config.defaultAggregated && field.aggName !== 'expr' && (React.createElement(DropdownContext, { options: aggregationOptions, onSelect: (value) => {
                  vizStore.setFieldAggregator(dkey.id, fIndex, value);
 diff --git a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
-index 106f2c3..092cc67 100644
+index 106f2c3..9c1d3f7 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
 @@ -16844,6 +16844,19 @@ function Sle(e) {
@@ -292,7 +292,7 @@ index 106f2c3..092cc67 100644
    })), [...m]), g = d.filter((C) => C.aggName).map((C) => [C.fid, C.aggName]).concat(N.map((C) => [C.fid, C.aggName])).concat(E.map((C) => [C.expression.params[0].value, "expr"])), R = r && (g.length || d.length === 0 && u.length > 0);
    return R ? y = {
      type: "view",
-@@ -24716,10 +24806,55 @@ function v7(e, t, n, i) {
+@@ -24716,10 +24806,66 @@ function v7(e, t, n, i) {
    };
  }
  const Z7 = (e) => Math.max(e, 1);
@@ -302,14 +302,9 @@ index 106f2c3..092cc67 100644
 +}, GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD = (e) => {
 +  var t;
 +  return e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature");
-+}, GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid, GWR_VEGA_GET_DATE_DRILL_LEVEL = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "value") : void 0, GWR_VEGA_IS_DATE_DRILL_FIELD = (e) => (e == null ? void 0 : e.computed) === !0 && GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e), GWR_VEGA_FORMAT_DATE_DRILL_CONTEXT_VALUE = (e, t) => {
-+  if (t == null)
-+    return "";
-+  const n = GWR_VEGA_GET_DATE_DRILL_LEVEL(e);
-+  return n === "quarter" ? `Q${t}` : ["month", "day", "hour", "minute", "second"].includes(n) ? String(t).padStart(2, "0") : String(t);
-+}, GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET = (e, t) => {
++}, GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid, GWR_VEGA_GET_DATE_DRILL_LEVEL = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "value") : void 0, GWR_VEGA_IS_DATE_DRILL_FIELD = (e) => (e == null ? void 0 : e.computed) === !0 && GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e), GWR_VEGA_BUILD_DATE_DRILL_AXIS = (e, t) => {
 +  const n = e.filter((a) => a.analyticType === "dimension");
-+  if (n.length < 3)
++  if (n.length < 2)
 +    return null;
 +  const i = n[n.length - 1];
 +  if (!GWR_VEGA_IS_DATE_DRILL_FIELD(i))
@@ -319,38 +314,60 @@ index 106f2c3..092cc67 100644
 +  for (; o > 0 && GWR_VEGA_IS_DATE_DRILL_FIELD(n[o - 1]) && GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID(n[o - 1]) === r; )
 +    o -= 1;
 +  const s = n.slice(o);
-+  if (s.length < 3)
++  if (s.length < 2 || GWR_VEGA_GET_DATE_DRILL_LEVEL(s[0]) !== "year")
 +    return null;
-+  const l = s.slice(0, -1), c = `${GWR_VEGA_DATE_DRILL_CONTEXT_PREFIX}${t}_${r}_${l.map((u) => GWR_VEGA_GET_DATE_DRILL_LEVEL(u)).join("_")}`;
++  const l = `${GWR_VEGA_DATE_DRILL_CONTEXT_PREFIX}${t}_${r}_${s.map((d) => GWR_VEGA_GET_DATE_DRILL_LEVEL(d)).join("_")}`, c = new Set(s.map((d) => d.fid)), u = e.findIndex((d) => d.fid === s[0].fid), m = e.findIndex((d) => d.fid === s[s.length - 1].fid);
++  if (u < 0 || m < u)
++    return null;
++  const b = {
++    fid: l,
++    name: i.name,
++    semanticType: "temporal",
++    analyticType: "dimension",
++    computed: !0
++  }, f = e.filter((d, h) => h < u || h > m || !c.has(d.fid));
 +  return {
-+    field: {
-+      fid: c,
-+      name: l.map((u) => u.name).join(" / "),
-+      semanticType: "ordinal",
-+      analyticType: "dimension",
-+      computed: !0
-+    },
-+    parents: l
++    field: b,
++    fields: s,
++    renderFields: f.slice(0, u).concat([b], f.slice(u))
 +  };
-+}, GWR_VEGA_ADD_DATE_DRILL_CONTEXT_VALUES = (e, t) => {
++}, GWR_VEGA_GET_DATE_DRILL_PART = (e, t, n) => {
++  const i = t.find((r) => GWR_VEGA_GET_DATE_DRILL_LEVEL(r) === n);
++  if (!i)
++    return;
++  const r = Number(e[i.fid]);
++  return Number.isFinite(r) ? r : void 0;
++}, GWR_VEGA_GET_DATE_DRILL_AXIS_VALUE = (e, t) => {
++  const n = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "year");
++  if (n === void 0)
++    return null;
++  const i = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "quarter"), r = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "month") ?? (i === void 0 ? 1 : (i - 1) * 3 + 1), o = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "day") ?? 1, a = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "hour") ?? 0, s = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "minute") ?? 0, l = GWR_VEGA_GET_DATE_DRILL_PART(e, t, "second") ?? 0, c = Date.UTC(n, r - 1, o, a, s, l);
++  return Number.isFinite(c) ? c : null;
++}, GWR_VEGA_ADD_DATE_DRILL_AXIS_VALUES = (e, t) => {
 +  const n = t.filter(Boolean);
 +  return n.length === 0 ? e : e.map((i) => {
 +    const r = { ...i };
 +    for (const o of n)
-+      r[o.field.fid] = o.parents.map((a) => GWR_VEGA_FORMAT_DATE_DRILL_CONTEXT_VALUE(a, i[a.fid])).join(" / ");
++      r[o.field.fid] = GWR_VEGA_GET_DATE_DRILL_AXIS_VALUE(i, o.fields);
 +    return r;
 +  });
 +};
  function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a = [], radius: o, shape: s, text: l, theta: c, interactiveScale: u, dataSource: d, layoutMode: m, width: b, height: f, defaultAggregated: h, geomType: y, stack: Z, scales: X, mediaTheme: V, vegaConfig: I, displayOffset: J }) {
 -  const F = h ? (be) => be ?? Hi : (be) => be ? be.aggName === "expr" ? Hi : be : Hi, N = e.map(F).filter((be) => be !== Hi), E = t.map(F).filter((be) => be !== Hi), g = F(N.length > 0 ? N[N.length - 1] : Hi), R = F(E.length > 0 ? E[E.length - 1] : Hi), w = N.filter((be) => be.analyticType === "dimension"), C = E.filter((be) => be.analyticType === "dimension"), O = N.filter((be) => be.analyticType === "measure"), $ = E.filter((be) => be.analyticType === "measure"), A = O.length === 0 ? w.slice(-1) : O, re = $.length === 0 ? C.slice(-1) : $, oe = N.slice(0, -1).filter((be) => be.analyticType === "dimension"), ie = E.slice(0, -1).filter((be) => be.analyticType === "dimension"), ce = oe.length > 0 ? oe[oe.length - 1] : Hi, Q = ie.length > 0 ? ie[ie.length - 1] : Hi, me = [...N, ...E, n, i, r, ...a].filter((be) => !!be).filter((be) => be.aggName !== "expr").map((be) => be.fid), de = {
-+  const F = h ? (be) => be ?? Hi : (be) => be ? be.aggName === "expr" ? Hi : be : Hi, N = e.map(F).filter((be) => be !== Hi), E = t.map(F).filter((be) => be !== Hi), g = F(N.length > 0 ? N[N.length - 1] : Hi), R = F(E.length > 0 ? E[E.length - 1] : Hi), w = N.filter((be) => be.analyticType === "dimension"), C = E.filter((be) => be.analyticType === "dimension"), O = N.filter((be) => be.analyticType === "measure"), $ = E.filter((be) => be.analyticType === "measure"), A = O.length === 0 ? w.slice(-1) : O, re = $.length === 0 ? C.slice(-1) : $, oe = N.slice(0, -1).filter((be) => be.analyticType === "dimension"), ie = E.slice(0, -1).filter((be) => be.analyticType === "dimension"), GWR_rowDateDrillContext = GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET(N, "row"), GWR_colDateDrillContext = GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET(E, "column"), GWR_renderDataSource = GWR_VEGA_ADD_DATE_DRILL_CONTEXT_VALUES(d, [GWR_rowDateDrillContext, GWR_colDateDrillContext]), ce = GWR_rowDateDrillContext?.field ?? (oe.length > 0 ? oe[oe.length - 1] : Hi), Q = GWR_colDateDrillContext?.field ?? (ie.length > 0 ? ie[ie.length - 1] : Hi), me = [...N, ...E, n, i, r, ...a].filter((be) => !!be).filter((be) => be.aggName !== "expr").map((be) => be.fid), de = {
++  const F = h ? (be) => be ?? Hi : (be) => be ? be.aggName === "expr" ? Hi : be : Hi, N = e.map(F).filter((be) => be !== Hi), E = t.map(F).filter((be) => be !== Hi), g = F(N.length > 0 ? N[N.length - 1] : Hi), R = F(E.length > 0 ? E[E.length - 1] : Hi), w = N.filter((be) => be.analyticType === "dimension"), C = E.filter((be) => be.analyticType === "dimension"), O = N.filter((be) => be.analyticType === "measure"), $ = E.filter((be) => be.analyticType === "measure"), A = O.length === 0 ? w.slice(-1) : O, re = $.length === 0 ? C.slice(-1) : $, GWR_rowDateDrillAxis = GWR_VEGA_BUILD_DATE_DRILL_AXIS(N, "row"), GWR_colDateDrillAxis = GWR_VEGA_BUILD_DATE_DRILL_AXIS(E, "column"), GWR_renderRows = GWR_rowDateDrillAxis?.renderFields ?? N, GWR_renderColumns = GWR_colDateDrillAxis?.renderFields ?? E, GWR_renderDataSource = GWR_VEGA_ADD_DATE_DRILL_AXIS_VALUES(d, [GWR_rowDateDrillAxis, GWR_colDateDrillAxis]), GWR_renderY = F(GWR_renderRows.length > 0 ? GWR_renderRows[GWR_renderRows.length - 1] : Hi), GWR_renderX = F(GWR_renderColumns.length > 0 ? GWR_renderColumns[GWR_renderColumns.length - 1] : Hi), GWR_renderRowDims = GWR_renderRows.filter((be) => be.analyticType === "dimension"), GWR_renderColDims = GWR_renderColumns.filter((be) => be.analyticType === "dimension"), GWR_renderRowMeas = GWR_renderRows.filter((be) => be.analyticType === "measure"), GWR_renderColMeas = GWR_renderColumns.filter((be) => be.analyticType === "measure"), GWR_renderRowRepeat = GWR_renderRowMeas.length === 0 ? GWR_renderRowDims.slice(-1) : GWR_renderRowMeas, GWR_renderColRepeat = GWR_renderColMeas.length === 0 ? GWR_renderColDims.slice(-1) : GWR_renderColMeas, GWR_renderRowLeft = GWR_renderRows.slice(0, -1).filter((be) => be.analyticType === "dimension"), GWR_renderColLeft = GWR_renderColumns.slice(0, -1).filter((be) => be.analyticType === "dimension"), ce = GWR_renderRowLeft.length > 0 ? GWR_renderRowLeft[GWR_renderRowLeft.length - 1] : Hi, Q = GWR_renderColLeft.length > 0 ? GWR_renderColLeft[GWR_renderColLeft.length - 1] : Hi, me = [...N, ...E, n, i, r, ...a].filter((be) => !!be).filter((be) => be.aggName !== "expr").map((be) => be.fid), de = {
      data: {
 -      values: d
 +      values: GWR_renderDataSource
      },
      params: [
        {
-@@ -24740,7 +24875,7 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+@@ -24735,17 +24881,17 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+     name: "grid",
+     select: "interval",
+     bind: "scales"
+-  }), A.length <= 1 && re.length <= 1) {
++  }), GWR_renderRowRepeat.length <= 1 && GWR_renderColRepeat.length <= 1) {
+     if (m !== "auto")
        if (ce === Hi && Q === Hi)
          de.autosize = "fit", de.width = b - 5, de.height = f - 5;
        else {
@@ -359,7 +376,14 @@ index 106f2c3..092cc67 100644
          de.width = Math.floor(b / Je), de.height = Math.floor(f / Xe);
        }
      const be = g7({
-@@ -24762,9 +24897,9 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+-      x: R,
+-      y: g,
++      x: GWR_renderX,
++      y: GWR_renderY,
+       color: F(n),
+       opacity: F(i),
+       size: F(r),
+@@ -24762,9 +24908,9 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
        stack: Z,
        geomType: y,
        displayOffset: J,
@@ -371,16 +395,35 @@ index 106f2c3..092cc67 100644
      de.mark = Ze.mark, "encoding" in Ze && (de.encoding = Ze.encoding), "transform" in Ze && Ze.transform.length > 0 && (de.transform = Ze.transform), de.resolve || (de.resolve = {});
      let ve = I.resolve;
      for (let Xe in ve) {
-@@ -24777,7 +24912,7 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+@@ -24775,17 +24921,17 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+   } else {
+     if (m !== "auto")
        if (ce === Hi && Q === Hi)
-         de.width = Math.floor(b / re.length) - 5, de.height = Math.floor(f / A.length) - 5;
+-        de.width = Math.floor(b / re.length) - 5, de.height = Math.floor(f / A.length) - 5;
++        de.width = Math.floor(b / GWR_renderColRepeat.length) - 5, de.height = Math.floor(f / GWR_renderRowRepeat.length) - 5;
        else {
 -        const ve = ce !== Hi ? new Set(d.map((Je) => Je[ce.fid])).size : 1, Xe = Q !== Hi ? new Set(d.map((Je) => Je[Q.fid])).size : 1;
+-        de.width = Math.floor(b / re.length / Xe), de.height = Math.floor(f / A.length / ve);
+-      }
+-    let be = 0, Ze = new Array(A.length * re.length);
+-    for (let ve = 0; ve < Z7(A.length); ve++)
+-      for (let Xe = 0; Xe < Z7(re.length); Xe++, be++) {
+-        const Je = Xe === re.length - 1, Se = ve == 0, ge = g7({
+-          x: re[Xe] || Hi,
+-          y: A[ve] || Hi,
 +        const ve = ce !== Hi ? new Set(GWR_renderDataSource.map((Je) => Je[ce.fid])).size : 1, Xe = Q !== Hi ? new Set(GWR_renderDataSource.map((Je) => Je[Q.fid])).size : 1;
-         de.width = Math.floor(b / re.length / Xe), de.height = Math.floor(f / A.length / ve);
-       }
-     let be = 0, Ze = new Array(A.length * re.length);
-@@ -24804,8 +24939,8 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
++        de.width = Math.floor(b / GWR_renderColRepeat.length / Xe), de.height = Math.floor(f / GWR_renderRowRepeat.length / ve);
++      }
++    let be = 0, Ze = new Array(GWR_renderRowRepeat.length * GWR_renderColRepeat.length);
++    for (let ve = 0; ve < Z7(GWR_renderRowRepeat.length); ve++)
++      for (let Xe = 0; Xe < Z7(GWR_renderColRepeat.length); Xe++, be++) {
++        const Je = Xe === GWR_renderColRepeat.length - 1, Se = ve == 0, ge = g7({
++          x: GWR_renderColRepeat[Xe] || Hi,
++          y: GWR_renderRowRepeat[ve] || Hi,
+           color: F(n),
+           opacity: F(i),
+           size: F(r),
+@@ -24804,8 +24950,8 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
            hasLegend: Je,
            hideLegend: !Se,
            displayOffset: J,
@@ -391,7 +434,7 @@ index 106f2c3..092cc67 100644
          let He = { ...de };
          const We = { ...He, ...Ge };
          "params" in He && (We.params = He.params), Ze[be] = We;
-@@ -24848,7 +24983,8 @@ const bFe = {
+@@ -24848,7 +24994,8 @@ const bFe = {
    [Et.addSQLComputedField]: () => "",
    [Et.removeAllField]: () => "",
    [Et.editAllField]: () => "",
@@ -401,7 +444,7 @@ index 106f2c3..092cc67 100644
  };
  function fFe(e, t) {
    const [n, ...i] = t;
-@@ -25136,6 +25272,10 @@ class yFe {
+@@ -25136,6 +25283,10 @@ class yFe {
      if (o && s && (a.fid === Fi || a.fid === Li || a.fid === Jr || a.fid === sr))
        return;
      const l = jt.CHANNEL_LIMIT[i] ?? 1 / 0;
@@ -412,7 +455,7 @@ index 106f2c3..092cc67 100644
      if (s === o)
        this.visList[this.visIndex] = si.moveField(this.visList[this.visIndex], t, n, i, r, l);
      else if (s)
-@@ -25174,6 +25314,32 @@ class yFe {
+@@ -25174,6 +25325,32 @@ class yFe {
    createDateTimeDrilledField(t, n, i, r, a, o) {
      this.visList[this.visIndex] = si.createDateDrillField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
    }
@@ -445,7 +488,7 @@ index 106f2c3..092cc67 100644
    createDateFeatureField(t, n, i, r, a, o) {
      this.visList[this.visIndex] = si.createDateFeatureField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
    }
-@@ -33100,6 +33266,7 @@ function uBe(e, t) {
+@@ -33100,6 +33277,7 @@ function uBe(e, t) {
    return v.createElement(v.Fragment, null, !n && i ? v.createElement(IC, { ref: t, ...e }) : v.createElement(ode, { ref: t, ...e }));
  }
  let IC = Gr(cBe), ode = Gr(lBe), dBe = Gr(uBe), wS = Object.assign(IC, { Child: dBe, Root: IC });
@@ -453,7 +496,7 @@ index 106f2c3..092cc67 100644
  const mBe = (e) => {
    const { options: t = [], disable: n = !1, selectedKeys: i = [], onSelect: r, className: a = "", required: o } = e, [s, l] = Re(t.filter((d) => i.includes(d.key)));
    Le(() => {
-@@ -33150,28 +33317,42 @@ const mBe = (e) => {
+@@ -33150,28 +33328,42 @@ const mBe = (e) => {
      )
    );
  }, BO = mBe, bBe = (e) => {
@@ -504,7 +547,7 @@ index 106f2c3..092cc67 100644
          r.setFieldAggregator(n.id, i, m);
        } },
        v.createElement(
-@@ -33198,7 +33379,7 @@ const mBe = (e) => {
+@@ -33198,7 +33390,7 @@ const mBe = (e) => {
      overflow: visible !important;
      width: calc(100% - 1.875rem);
  `, ZBe = (e) => {
@@ -513,7 +556,7 @@ index 106f2c3..092cc67 100644
      value: b,
      label: u(`constant.aggregator.${b}`)
    })), []), m = Me(() => s.filter((f) => f.analyticType === "measure" && f.fid !== Li).map((f) => ({
-@@ -33232,6 +33413,20 @@ const mBe = (e) => {
+@@ -33232,6 +33424,20 @@ const mBe = (e) => {
              v.createElement("span", { className: "flex-1 truncate", title: c.name }, c.name)
            ),
            c.fid !== Fi && v.createElement("span", { className: "flex-1 truncate" }, c.name),
@@ -534,7 +577,7 @@ index 106f2c3..092cc67 100644
            " ",
            c.analyticType === "measure" && c.fid !== Jr && o.defaultAggregated && c.aggName !== "expr" && v.createElement(
              hS,
-@@ -33263,45 +33458,62 @@ const mBe = (e) => {
+@@ -33263,45 +33469,62 @@ const mBe = (e) => {
    return v.createElement(
      "div",
      { className: "relative select-none flex flex-col py-0.5 px-1 touch-none", ...n.droppableProps, ref: Jc(n.innerRef) },
@@ -658,10 +701,10 @@ index c22efe3..bf26869 100644
                      dimCounter++;
                  }
 diff --git a/node_modules/@kanaries/graphic-walker/dist/lib/vega.js b/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
-index ee87efd..80a045c 100644
+index ee87efd..1fb13bd 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
-@@ -3,6 +3,69 @@ import { encodeFid } from '../vis/spec/encode';
+@@ -3,6 +3,86 @@ import { encodeFid } from '../vis/spec/encode';
  import { NULL_FIELD } from '../vis/spec/field';
  import { getSingleView, resolveScales } from '../vis/spec/view';
  const leastOne = (x) => Math.max(x, 1);
@@ -671,22 +714,9 @@ index ee87efd..80a045c 100644
 +const getDateDrillOriginFid = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
 +const getDateDrillLevel = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'value') : undefined;
 +const isDateDrillField = (field) => field?.computed === true && isTableauDateDrillField(field);
-+const formatDateDrillContextValue = (field, value) => {
-+    if (value == null) {
-+        return '';
-+    }
-+    const level = getDateDrillLevel(field);
-+    if (level === 'quarter') {
-+        return `Q${value}`;
-+    }
-+    if (['month', 'day', 'hour', 'minute', 'second'].includes(level)) {
-+        return String(value).padStart(2, '0');
-+    }
-+    return String(value);
-+};
-+const buildDateDrillContextFacet = (fields, axis) => {
++const buildDateDrillAxis = (fields, axis) => {
 +    const dims = fields.filter((field) => field.analyticType === 'dimension');
-+    if (dims.length < 3) {
++    if (dims.length < 2) {
 +        return null;
 +    }
 +    const leaf = dims[dims.length - 1];
@@ -699,31 +729,61 @@ index ee87efd..80a045c 100644
 +        start -= 1;
 +    }
 +    const run = dims.slice(start);
-+    if (run.length < 3) {
++    if (run.length < 2 || getDateDrillLevel(run[0]) !== 'year') {
 +        return null;
 +    }
-+    const parents = run.slice(0, -1);
-+    const fid = `${DATE_DRILL_CONTEXT_PREFIX}${axis}_${originFid}_${parents.map((field) => getDateDrillLevel(field)).join('_')}`;
++    const fid = `${DATE_DRILL_CONTEXT_PREFIX}${axis}_${originFid}_${run.map((field) => getDateDrillLevel(field)).join('_')}`;
++    const runFids = new Set(run.map((field) => field.fid));
++    const firstIndex = fields.findIndex((field) => field.fid === run[0].fid);
++    const lastIndex = fields.findIndex((field) => field.fid === run[run.length - 1].fid);
++    if (firstIndex < 0 || lastIndex < firstIndex) {
++        return null;
++    }
++    const field = {
++        fid,
++        name: leaf.name,
++        semanticType: 'temporal',
++        analyticType: 'dimension',
++        computed: true,
++    };
++    const remainingFields = fields.filter((field, index) => index < firstIndex || index > lastIndex || !runFids.has(field.fid));
 +    return {
-+        field: {
-+            fid,
-+            name: parents.map((field) => field.name).join(' / '),
-+            semanticType: 'ordinal',
-+            analyticType: 'dimension',
-+            computed: true,
-+        },
-+        parents,
++        field,
++        fields: run,
++        renderFields: remainingFields.slice(0, firstIndex).concat([field], remainingFields.slice(firstIndex)),
 +    };
 +};
-+const addDateDrillContextValues = (dataSource, facets) => {
-+    const activeFacets = facets.filter(Boolean);
-+    if (activeFacets.length === 0) {
++const getDateDrillPart = (row, fields, level) => {
++    const field = fields.find((item) => getDateDrillLevel(item) === level);
++    if (!field) {
++        return undefined;
++    }
++    const value = Number(row[field.fid]);
++    return Number.isFinite(value) ? value : undefined;
++};
++const getDateDrillAxisValue = (row, fields) => {
++    const year = getDateDrillPart(row, fields, 'year');
++    if (year === undefined) {
++        return null;
++    }
++    const quarter = getDateDrillPart(row, fields, 'quarter');
++    const month = getDateDrillPart(row, fields, 'month') ?? (quarter === undefined ? 1 : (quarter - 1) * 3 + 1);
++    const day = getDateDrillPart(row, fields, 'day') ?? 1;
++    const hour = getDateDrillPart(row, fields, 'hour') ?? 0;
++    const minute = getDateDrillPart(row, fields, 'minute') ?? 0;
++    const second = getDateDrillPart(row, fields, 'second') ?? 0;
++    const value = Date.UTC(year, month - 1, day, hour, minute, second);
++    return Number.isFinite(value) ? value : null;
++};
++const addDateDrillAxisValues = (dataSource, axes) => {
++    const activeAxes = axes.filter(Boolean);
++    if (activeAxes.length === 0) {
 +        return dataSource;
 +    }
 +    return dataSource.map((row) => {
 +        const next = { ...row };
-+        for (const facet of activeFacets) {
-+            next[facet.field.fid] = facet.parents.map((field) => formatDateDrillContextValue(field, row[field.fid])).join(' / ');
++        for (const axis of activeAxes) {
++            next[axis.field.fid] = getDateDrillAxisValue(row, axis.fields);
 +        }
 +        return next;
 +    });
@@ -731,17 +791,29 @@ index ee87efd..80a045c 100644
  export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity, size, details = [], radius, shape, text, theta, interactiveScale, dataSource, layoutMode, width, height, defaultAggregated, geomType, stack, scales, mediaTheme, vegaConfig, displayOffset, }) {
      const guard = defaultAggregated ? (x) => x ?? NULL_FIELD : (x) => (x ? (x.aggName === 'expr' ? NULL_FIELD : x) : NULL_FIELD);
      const rows = rowsRaw.map(guard).filter((x) => x !== NULL_FIELD);
-@@ -17,15 +80,18 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+@@ -17,15 +97,30 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
      const colRepeatFields = colMeas.length === 0 ? colDims.slice(-1) : colMeas;
      const rowLeftFacetFields = rows.slice(0, -1).filter((f) => f.analyticType === 'dimension');
      const colLeftFacetFields = columns.slice(0, -1).filter((f) => f.analyticType === 'dimension');
 -    const rowFacetField = rowLeftFacetFields.length > 0 ? rowLeftFacetFields[rowLeftFacetFields.length - 1] : NULL_FIELD;
 -    const colFacetField = colLeftFacetFields.length > 0 ? colLeftFacetFields[colLeftFacetFields.length - 1] : NULL_FIELD;
-+    const rowDateDrillContext = buildDateDrillContextFacet(rows, 'row');
-+    const colDateDrillContext = buildDateDrillContextFacet(columns, 'column');
-+    const renderDataSource = addDateDrillContextValues(dataSource, [rowDateDrillContext, colDateDrillContext]);
-+    const rowFacetField = rowDateDrillContext?.field ?? (rowLeftFacetFields.length > 0 ? rowLeftFacetFields[rowLeftFacetFields.length - 1] : NULL_FIELD);
-+    const colFacetField = colDateDrillContext?.field ?? (colLeftFacetFields.length > 0 ? colLeftFacetFields[colLeftFacetFields.length - 1] : NULL_FIELD);
++    const rowDateDrillAxis = buildDateDrillAxis(rows, 'row');
++    const colDateDrillAxis = buildDateDrillAxis(columns, 'column');
++    const renderRows = rowDateDrillAxis?.renderFields ?? rows;
++    const renderColumns = colDateDrillAxis?.renderFields ?? columns;
++    const renderDataSource = addDateDrillAxisValues(dataSource, [rowDateDrillAxis, colDateDrillAxis]);
++    const renderYField = guard(renderRows.length > 0 ? renderRows[renderRows.length - 1] : NULL_FIELD);
++    const renderXField = guard(renderColumns.length > 0 ? renderColumns[renderColumns.length - 1] : NULL_FIELD);
++    const renderRowDims = renderRows.filter((f) => f.analyticType === 'dimension');
++    const renderColDims = renderColumns.filter((f) => f.analyticType === 'dimension');
++    const renderRowMeas = renderRows.filter((f) => f.analyticType === 'measure');
++    const renderColMeas = renderColumns.filter((f) => f.analyticType === 'measure');
++    const renderRowRepeatFields = renderRowMeas.length === 0 ? renderRowDims.slice(-1) : renderRowMeas;
++    const renderColRepeatFields = renderColMeas.length === 0 ? renderColDims.slice(-1) : renderColMeas;
++    const renderRowLeftFacetFields = renderRows.slice(0, -1).filter((f) => f.analyticType === 'dimension');
++    const renderColLeftFacetFields = renderColumns.slice(0, -1).filter((f) => f.analyticType === 'dimension');
++    const rowFacetField = renderRowLeftFacetFields.length > 0 ? renderRowLeftFacetFields[renderRowLeftFacetFields.length - 1] : NULL_FIELD;
++    const colFacetField = renderColLeftFacetFields.length > 0 ? renderColLeftFacetFields[renderColLeftFacetFields.length - 1] : NULL_FIELD;
      const geomFieldIds = [...rows, ...columns, color, opacity, size, ...details]
          .filter((f) => Boolean(f))
          .filter((f) => f.aggName !== 'expr')
@@ -753,7 +825,16 @@ index ee87efd..80a045c 100644
          },
          params: [
              {
-@@ -53,8 +119,8 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+@@ -44,7 +139,7 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+             bind: 'scales',
+         });
+     }
+-    if (rowRepeatFields.length <= 1 && colRepeatFields.length <= 1) {
++    if (renderRowRepeatFields.length <= 1 && renderColRepeatFields.length <= 1) {
+         if (layoutMode === 'auto') {
+         }
+         else if (rowFacetField === NULL_FIELD && colFacetField === NULL_FIELD) {
+@@ -53,14 +148,14 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
              spec.height = height - 5;
          }
          else {
@@ -764,7 +845,15 @@ index ee87efd..80a045c 100644
              spec.width = Math.floor(width / colNums);
              spec.height = Math.floor(height / rowNums);
          }
-@@ -77,10 +143,10 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+         const v = getSingleView({
+-            x: xField,
+-            y: yField,
++            x: renderXField,
++            y: renderYField,
+             color: guard(color),
+             opacity: guard(opacity),
+             size: guard(size),
+@@ -77,10 +172,10 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
              stack,
              geomType,
              displayOffset,
@@ -777,18 +866,44 @@ index ee87efd..80a045c 100644
          spec.mark = singleView.mark;
          if ('encoding' in singleView) {
              spec.encoding = singleView.encoding;
-@@ -111,8 +177,8 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
-             spec.height = Math.floor(height / rowRepeatFields.length) - 5;
+@@ -107,24 +202,24 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+         if (layoutMode === 'auto') {
+         }
+         else if (rowFacetField === NULL_FIELD && colFacetField === NULL_FIELD) {
+-            spec.width = Math.floor(width / colRepeatFields.length) - 5;
+-            spec.height = Math.floor(height / rowRepeatFields.length) - 5;
++            spec.width = Math.floor(width / renderColRepeatFields.length) - 5;
++            spec.height = Math.floor(height / renderRowRepeatFields.length) - 5;
          }
          else {
 -            const rowNums = rowFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[rowFacetField.fid])).size : 1;
 -            const colNums = colFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[colFacetField.fid])).size : 1;
+-            spec.width = Math.floor(width / colRepeatFields.length / colNums);
+-            spec.height = Math.floor(height / rowRepeatFields.length / rowNums);
 +            const rowNums = rowFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[rowFacetField.fid])).size : 1;
 +            const colNums = colFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[colFacetField.fid])).size : 1;
-             spec.width = Math.floor(width / colRepeatFields.length / colNums);
-             spec.height = Math.floor(height / rowRepeatFields.length / rowNums);
++            spec.width = Math.floor(width / renderColRepeatFields.length / colNums);
++            spec.height = Math.floor(height / renderRowRepeatFields.length / rowNums);
          }
-@@ -143,9 +209,9 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+         let index = 0;
+-        let result = new Array(rowRepeatFields.length * colRepeatFields.length);
+-        for (let i = 0; i < leastOne(rowRepeatFields.length); i++) {
+-            for (let j = 0; j < leastOne(colRepeatFields.length); j++, index++) {
+-                const hasLegend = j === colRepeatFields.length - 1;
++        let result = new Array(renderRowRepeatFields.length * renderColRepeatFields.length);
++        for (let i = 0; i < leastOne(renderRowRepeatFields.length); i++) {
++            for (let j = 0; j < leastOne(renderColRepeatFields.length); j++, index++) {
++                const hasLegend = j === renderColRepeatFields.length - 1;
+                 const showLegend = i == 0;
+                 const v = getSingleView({
+-                    x: colRepeatFields[j] || NULL_FIELD,
+-                    y: rowRepeatFields[i] || NULL_FIELD,
++                    x: renderColRepeatFields[j] || NULL_FIELD,
++                    y: renderRowRepeatFields[i] || NULL_FIELD,
+                     color: guard(color),
+                     opacity: guard(opacity),
+                     size: guard(size),
+@@ -143,9 +238,9 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
                      hasLegend,
                      hideLegend: !showLegend,
                      displayOffset,
