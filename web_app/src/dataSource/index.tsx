@@ -6,7 +6,6 @@ const sendHTTPData = (sql: string, endpointPath: string) => {
         fetch(`${endpointPath}&sql=${encodeURIComponent(sql)}`)
             .then((response) => response.json())
             .then((data) => {
-                console.log("Processed data from R:", data);
                 resolve(data);
             })
             .catch((error) => {
