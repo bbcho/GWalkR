@@ -52,13 +52,6 @@ index d6f249b..95a0a97 100644
                              } },
                              React.createElement("span", { className: "bg-transparent text-muted-foreground float-right focus:outline-none focus: dark:focus: flex items-center ml-2" },
                                  channelItem.aggName || '',
-@@ -68,4 +81,4 @@ const SingleEncodeEditor = (props) => {
-         React.createElement("div", { className: `p-1.5 m-1 bg-muted text-muted-foreground pointer-events-none border flex item-center justify-center grow ${(snapshot.draggingFromThisWith && channelItems.length === 1) || channelItems.length === 0 ? 'opacity-100' : 'opacity-0'} absolute inset-0 z-0` }, t('actions.drop_field'))));
- };
- export default observer(SingleEncodeEditor);
--//# sourceMappingURL=multiEncodeEditor.js.map
-\ No newline at end of file
-+//# sourceMappingURL=multiEncodeEditor.js.map
 diff --git a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js b/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js
 index 3ee2cfa..f430a39 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js
@@ -99,13 +92,6 @@ index 3ee2cfa..f430a39 100644
                      ' ',
                      channelItem.analyticType === 'measure' &&
                          channelItem.fid !== COUNT_FIELD_ID &&
-@@ -64,4 +77,4 @@ const SingleEncodeEditor = (props) => {
-         }))));
- };
- export default observer(SingleEncodeEditor);
--//# sourceMappingURL=singleEncodeEditor.js.map
-\ No newline at end of file
-+//# sourceMappingURL=singleEncodeEditor.js.map
 diff --git a/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js b/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js
 index 75513a1..99df561 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js
@@ -143,15 +129,8 @@ index 75513a1..99df561 100644
          "\u00A0",
          field.analyticType === 'measure' && field.fid !== COUNT_FIELD_ID && config.defaultAggregated && field.aggName !== 'expr' && (React.createElement(DropdownContext, { options: aggregationOptions, onSelect: (value) => {
                  vizStore.setFieldAggregator(dkey.id, fIndex, value);
-@@ -46,4 +59,4 @@ const OBPill = (props) => {
-         field.analyticType === 'dimension' && field.sort === 'descending' && (React.createElement(BarsArrowDownIcon, { className: "float-right w-3", role: "status", "aria-label": "Sorted in descending order" }))));
- };
- export default observer(OBPill);
--//# sourceMappingURL=obPill.js.map
-\ No newline at end of file
-+//# sourceMappingURL=obPill.js.map
 diff --git a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
-index 106f2c3..ff10ad3 100644
+index 106f2c3..092cc67 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
 @@ -16844,6 +16844,19 @@ function Sle(e) {
@@ -263,7 +242,7 @@ index 106f2c3..ff10ad3 100644
  const oY = {
    [Et.setConfig]: (e, t, n) => Qn(e, "config", (i) => ({ ...i, [t]: n })),
    [Et.removeField]: (e, t, n) => Qn(e, `encodings.${t}`, (i) => QD(i, n)),
-@@ -23630,6 +23714,13 @@ const oY = {
+@@ -23630,6 +23713,13 @@ const oY = {
      };
      return Qn(e, `encodings.${t}`, (u) => u.concat(c));
    },
@@ -277,7 +256,7 @@ index 106f2c3..ff10ad3 100644
    [Et.changeSemanticType]: (e, t, n, i) => Qn(e, `encodings.${t}`, (r) => Bf(r, n, (a) => ({ ...a, semanticType: i }))),
    [Et.setFilterAggregator]: (e, t, n) => Qn(e, "encodings.filters", (i) => Bf(i, t, (r) => ({ ...r, aggName: n || "sum", enableAgg: !!n, rule: null }))),
    [Et.addFoldField]: (e, t, n, i, r, a, o) => {
-@@ -24179,9 +24270,9 @@ const o5 = (e) => {
+@@ -24179,9 +24269,9 @@ const o5 = (e) => {
      rule: n
    });
  }, _p = (e, t, n, i, r, a, o = [], s, l) => {
@@ -289,7 +268,7 @@ index 106f2c3..ff10ad3 100644
      u.push(...O.filter(($) => ($ == null ? void 0 : $.analyticType) === "dimension")), d.push(...O.filter(($) => ($ == null ? void 0 : $.analyticType) === "measure"));
    }
    const m = new Set([...u, ...d, ...e].map((C) => C.fid));
-@@ -24194,9 +24285,9 @@ const o5 = (e) => {
+@@ -24194,9 +24284,9 @@ const o5 = (e) => {
      type: "filter",
      filters: I
    });
@@ -301,7 +280,7 @@ index 106f2c3..ff10ad3 100644
    })), [...m]);
    J.length && (f = {
      type: "transform",
-@@ -24207,9 +24298,9 @@ const o5 = (e) => {
+@@ -24207,9 +24297,9 @@ const o5 = (e) => {
      type: "filter",
      filters: F
    });
@@ -313,7 +292,106 @@ index 106f2c3..ff10ad3 100644
    })), [...m]), g = d.filter((C) => C.aggName).map((C) => [C.fid, C.aggName]).concat(N.map((C) => [C.fid, C.aggName])).concat(E.map((C) => [C.expression.params[0].value, "expr"])), R = r && (g.length || d.length === 0 && u.length > 0);
    return R ? y = {
      type: "view",
-@@ -24848,7 +24939,8 @@ const bFe = {
+@@ -24716,10 +24806,55 @@ function v7(e, t, n, i) {
+   };
+ }
+ const Z7 = (e) => Math.max(e, 1);
++const GWR_VEGA_DATE_DRILL_CONTEXT_PREFIX = "__gwr_date_drill_context__", GWR_VEGA_GET_DATE_DRILL_PARAM = (e, t) => {
++  var n;
++  return (n = e.expression) == null ? void 0 : n.params.find((i) => i.type === t)?.value;
++}, GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD = (e) => {
++  var t;
++  return e?.tableauDateDrill === !0 && (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" || ((t = e.expression) == null ? void 0 : t.op) === "dateTimeFeature");
++}, GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid, GWR_VEGA_GET_DATE_DRILL_LEVEL = (e) => GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e) ? GWR_VEGA_GET_DATE_DRILL_PARAM(e, "value") : void 0, GWR_VEGA_IS_DATE_DRILL_FIELD = (e) => (e == null ? void 0 : e.computed) === !0 && GWR_VEGA_IS_TABLEAU_DATE_DRILL_FIELD(e), GWR_VEGA_FORMAT_DATE_DRILL_CONTEXT_VALUE = (e, t) => {
++  if (t == null)
++    return "";
++  const n = GWR_VEGA_GET_DATE_DRILL_LEVEL(e);
++  return n === "quarter" ? `Q${t}` : ["month", "day", "hour", "minute", "second"].includes(n) ? String(t).padStart(2, "0") : String(t);
++}, GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET = (e, t) => {
++  const n = e.filter((a) => a.analyticType === "dimension");
++  if (n.length < 3)
++    return null;
++  const i = n[n.length - 1];
++  if (!GWR_VEGA_IS_DATE_DRILL_FIELD(i))
++    return null;
++  const r = GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID(i);
++  let o = n.length - 1;
++  for (; o > 0 && GWR_VEGA_IS_DATE_DRILL_FIELD(n[o - 1]) && GWR_VEGA_GET_DATE_DRILL_ORIGIN_FID(n[o - 1]) === r; )
++    o -= 1;
++  const s = n.slice(o);
++  if (s.length < 3)
++    return null;
++  const l = s.slice(0, -1), c = `${GWR_VEGA_DATE_DRILL_CONTEXT_PREFIX}${t}_${r}_${l.map((u) => GWR_VEGA_GET_DATE_DRILL_LEVEL(u)).join("_")}`;
++  return {
++    field: {
++      fid: c,
++      name: l.map((u) => u.name).join(" / "),
++      semanticType: "ordinal",
++      analyticType: "dimension",
++      computed: !0
++    },
++    parents: l
++  };
++}, GWR_VEGA_ADD_DATE_DRILL_CONTEXT_VALUES = (e, t) => {
++  const n = t.filter(Boolean);
++  return n.length === 0 ? e : e.map((i) => {
++    const r = { ...i };
++    for (const o of n)
++      r[o.field.fid] = o.parents.map((a) => GWR_VEGA_FORMAT_DATE_DRILL_CONTEXT_VALUE(a, i[a.fid])).join(" / ");
++    return r;
++  });
++};
+ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a = [], radius: o, shape: s, text: l, theta: c, interactiveScale: u, dataSource: d, layoutMode: m, width: b, height: f, defaultAggregated: h, geomType: y, stack: Z, scales: X, mediaTheme: V, vegaConfig: I, displayOffset: J }) {
+-  const F = h ? (be) => be ?? Hi : (be) => be ? be.aggName === "expr" ? Hi : be : Hi, N = e.map(F).filter((be) => be !== Hi), E = t.map(F).filter((be) => be !== Hi), g = F(N.length > 0 ? N[N.length - 1] : Hi), R = F(E.length > 0 ? E[E.length - 1] : Hi), w = N.filter((be) => be.analyticType === "dimension"), C = E.filter((be) => be.analyticType === "dimension"), O = N.filter((be) => be.analyticType === "measure"), $ = E.filter((be) => be.analyticType === "measure"), A = O.length === 0 ? w.slice(-1) : O, re = $.length === 0 ? C.slice(-1) : $, oe = N.slice(0, -1).filter((be) => be.analyticType === "dimension"), ie = E.slice(0, -1).filter((be) => be.analyticType === "dimension"), ce = oe.length > 0 ? oe[oe.length - 1] : Hi, Q = ie.length > 0 ? ie[ie.length - 1] : Hi, me = [...N, ...E, n, i, r, ...a].filter((be) => !!be).filter((be) => be.aggName !== "expr").map((be) => be.fid), de = {
++  const F = h ? (be) => be ?? Hi : (be) => be ? be.aggName === "expr" ? Hi : be : Hi, N = e.map(F).filter((be) => be !== Hi), E = t.map(F).filter((be) => be !== Hi), g = F(N.length > 0 ? N[N.length - 1] : Hi), R = F(E.length > 0 ? E[E.length - 1] : Hi), w = N.filter((be) => be.analyticType === "dimension"), C = E.filter((be) => be.analyticType === "dimension"), O = N.filter((be) => be.analyticType === "measure"), $ = E.filter((be) => be.analyticType === "measure"), A = O.length === 0 ? w.slice(-1) : O, re = $.length === 0 ? C.slice(-1) : $, oe = N.slice(0, -1).filter((be) => be.analyticType === "dimension"), ie = E.slice(0, -1).filter((be) => be.analyticType === "dimension"), GWR_rowDateDrillContext = GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET(N, "row"), GWR_colDateDrillContext = GWR_VEGA_BUILD_DATE_DRILL_CONTEXT_FACET(E, "column"), GWR_renderDataSource = GWR_VEGA_ADD_DATE_DRILL_CONTEXT_VALUES(d, [GWR_rowDateDrillContext, GWR_colDateDrillContext]), ce = GWR_rowDateDrillContext?.field ?? (oe.length > 0 ? oe[oe.length - 1] : Hi), Q = GWR_colDateDrillContext?.field ?? (ie.length > 0 ? ie[ie.length - 1] : Hi), me = [...N, ...E, n, i, r, ...a].filter((be) => !!be).filter((be) => be.aggName !== "expr").map((be) => be.fid), de = {
+     data: {
+-      values: d
++      values: GWR_renderDataSource
+     },
+     params: [
+       {
+@@ -24740,7 +24875,7 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+       if (ce === Hi && Q === Hi)
+         de.autosize = "fit", de.width = b - 5, de.height = f - 5;
+       else {
+-        const Xe = ce !== Hi ? new Set(d.map((Se) => Se[ce.fid])).size : 1, Je = Q !== Hi ? new Set(d.map((Se) => Se[Q.fid])).size : 1;
++        const Xe = ce !== Hi ? new Set(GWR_renderDataSource.map((Se) => Se[ce.fid])).size : 1, Je = Q !== Hi ? new Set(GWR_renderDataSource.map((Se) => Se[Q.fid])).size : 1;
+         de.width = Math.floor(b / Je), de.height = Math.floor(f / Xe);
+       }
+     const be = g7({
+@@ -24762,9 +24897,9 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+       stack: Z,
+       geomType: y,
+       displayOffset: J,
+-      dataSource: d,
++      dataSource: GWR_renderDataSource,
+       vegaConfig: I
+-    }), Ze = X ? v7(X, be, d, V) : be;
++    }), Ze = X ? v7(X, be, GWR_renderDataSource, V) : be;
+     de.mark = Ze.mark, "encoding" in Ze && (de.encoding = Ze.encoding), "transform" in Ze && Ze.transform.length > 0 && (de.transform = Ze.transform), de.resolve || (de.resolve = {});
+     let ve = I.resolve;
+     for (let Xe in ve) {
+@@ -24777,7 +24912,7 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+       if (ce === Hi && Q === Hi)
+         de.width = Math.floor(b / re.length) - 5, de.height = Math.floor(f / A.length) - 5;
+       else {
+-        const ve = ce !== Hi ? new Set(d.map((Je) => Je[ce.fid])).size : 1, Xe = Q !== Hi ? new Set(d.map((Je) => Je[Q.fid])).size : 1;
++        const ve = ce !== Hi ? new Set(GWR_renderDataSource.map((Je) => Je[ce.fid])).size : 1, Xe = Q !== Hi ? new Set(GWR_renderDataSource.map((Je) => Je[Q.fid])).size : 1;
+         de.width = Math.floor(b / re.length / Xe), de.height = Math.floor(f / A.length / ve);
+       }
+     let be = 0, Ze = new Array(A.length * re.length);
+@@ -24804,8 +24939,8 @@ function mFe({ rows: e, columns: t, color: n, opacity: i, size: r, details: a =
+           hasLegend: Je,
+           hideLegend: !Se,
+           displayOffset: J,
+-          dataSource: d
+-        }), Ge = X ? v7(X, ge, d, V) : ge;
++          dataSource: GWR_renderDataSource
++        }), Ge = X ? v7(X, ge, GWR_renderDataSource, V) : ge;
+         let He = { ...de };
+         const We = { ...He, ...Ge };
+         "params" in He && (We.params = He.params), Ze[be] = We;
+@@ -24848,7 +24983,8 @@ const bFe = {
    [Et.addSQLComputedField]: () => "",
    [Et.removeAllField]: () => "",
    [Et.editAllField]: () => "",
@@ -323,7 +401,7 @@ index 106f2c3..ff10ad3 100644
  };
  function fFe(e, t) {
    const [n, ...i] = t;
-@@ -25136,6 +25228,10 @@ class yFe {
+@@ -25136,6 +25272,10 @@ class yFe {
      if (o && s && (a.fid === Fi || a.fid === Li || a.fid === Jr || a.fid === sr))
        return;
      const l = jt.CHANNEL_LIMIT[i] ?? 1 / 0;
@@ -334,7 +412,7 @@ index 106f2c3..ff10ad3 100644
      if (s === o)
        this.visList[this.visIndex] = si.moveField(this.visList[this.visIndex], t, n, i, r, l);
      else if (s)
-@@ -25174,6 +25270,32 @@ class yFe {
+@@ -25174,6 +25314,32 @@ class yFe {
    createDateTimeDrilledField(t, n, i, r, a, o) {
      this.visList[this.visIndex] = si.createDateDrillField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
    }
@@ -367,7 +445,7 @@ index 106f2c3..ff10ad3 100644
    createDateFeatureField(t, n, i, r, a, o) {
      this.visList[this.visIndex] = si.createDateFeatureField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
    }
-@@ -33100,6 +33222,7 @@ function uBe(e, t) {
+@@ -33100,6 +33266,7 @@ function uBe(e, t) {
    return v.createElement(v.Fragment, null, !n && i ? v.createElement(IC, { ref: t, ...e }) : v.createElement(ode, { ref: t, ...e }));
  }
  let IC = Gr(cBe), ode = Gr(lBe), dBe = Gr(uBe), wS = Object.assign(IC, { Child: dBe, Root: IC });
@@ -375,7 +453,7 @@ index 106f2c3..ff10ad3 100644
  const mBe = (e) => {
    const { options: t = [], disable: n = !1, selectedKeys: i = [], onSelect: r, className: a = "", required: o } = e, [s, l] = Re(t.filter((d) => i.includes(d.key)));
    Le(() => {
-@@ -33150,28 +33273,42 @@ const mBe = (e) => {
+@@ -33150,28 +33317,42 @@ const mBe = (e) => {
      )
    );
  }, BO = mBe, bBe = (e) => {
@@ -426,7 +504,7 @@ index 106f2c3..ff10ad3 100644
          r.setFieldAggregator(n.id, i, m);
        } },
        v.createElement(
-@@ -33198,7 +33335,7 @@ const mBe = (e) => {
+@@ -33198,7 +33379,7 @@ const mBe = (e) => {
      overflow: visible !important;
      width: calc(100% - 1.875rem);
  `, ZBe = (e) => {
@@ -435,7 +513,7 @@ index 106f2c3..ff10ad3 100644
      value: b,
      label: u(`constant.aggregator.${b}`)
    })), []), m = Me(() => s.filter((f) => f.analyticType === "measure" && f.fid !== Li).map((f) => ({
-@@ -33232,6 +33369,20 @@ const mBe = (e) => {
+@@ -33232,6 +33413,20 @@ const mBe = (e) => {
              v.createElement("span", { className: "flex-1 truncate", title: c.name }, c.name)
            ),
            c.fid !== Fi && v.createElement("span", { className: "flex-1 truncate" }, c.name),
@@ -456,7 +534,7 @@ index 106f2c3..ff10ad3 100644
            " ",
            c.analyticType === "measure" && c.fid !== Jr && o.defaultAggregated && c.aggName !== "expr" && v.createElement(
              hS,
-@@ -33263,45 +33414,62 @@ const mBe = (e) => {
+@@ -33263,45 +33458,62 @@ const mBe = (e) => {
    return v.createElement(
      "div",
      { className: "relative select-none flex flex-col py-0.5 px-1 touch-none", ...n.droppableProps, ref: Jc(n.innerRef) },
@@ -555,7 +633,7 @@ index 106f2c3..ff10ad3 100644
      c.length === 0 && v.createElement("div", { className: "h-[34px] w-full" }),
      v.createElement("div", { className: `p-1.5 m-1 bg-muted text-muted-foreground pointer-events-none border flex item-center justify-center grow ${i.draggingFromThisWith && c.length === 1 || c.length === 0 ? "opacity-100" : "opacity-0"} absolute inset-0 z-0` }, u("actions.drop_field"))
 diff --git a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js b/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
-index c22efe3..e2e2263 100644
+index c22efe3..bf26869 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
 @@ -1,3 +1,11 @@
@@ -570,7 +648,7 @@ index c22efe3..e2e2263 100644
  // LR = Lint Rules
  const LR = {
      /**
-@@ -13,7 +20,7 @@ const LR = {
+@@ -13,7 +21,7 @@ const LR = {
          return function (fields) {
              let dimCounter = 0;
              return fields.reduce((acc, currField) => {
@@ -579,15 +657,151 @@ index c22efe3..e2e2263 100644
                      acc.push(currField);
                      dimCounter++;
                  }
-@@ -67,4 +74,4 @@ export function algebraLint(geom, encodings) {
-     }
-     return result;
- }
--//# sourceMappingURL=gog.js.map
-\ No newline at end of file
-+//# sourceMappingURL=gog.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/lib/vega.js b/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
+index ee87efd..80a045c 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
++++ b/node_modules/@kanaries/graphic-walker/dist/lib/vega.js
+@@ -3,6 +3,69 @@ import { encodeFid } from '../vis/spec/encode';
+ import { NULL_FIELD } from '../vis/spec/field';
+ import { getSingleView, resolveScales } from '../vis/spec/view';
+ const leastOne = (x) => Math.max(x, 1);
++const DATE_DRILL_CONTEXT_PREFIX = '__gwr_date_drill_context__';
++const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
++const isTableauDateDrillField = (field) => field?.tableauDateDrill === true && (field.expression?.op === 'dateTimeDrill' || field.expression?.op === 'dateTimeFeature');
++const getDateDrillOriginFid = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const getDateDrillLevel = (field) => isTableauDateDrillField(field) ? getDateDrillParam(field, 'value') : undefined;
++const isDateDrillField = (field) => field?.computed === true && isTableauDateDrillField(field);
++const formatDateDrillContextValue = (field, value) => {
++    if (value == null) {
++        return '';
++    }
++    const level = getDateDrillLevel(field);
++    if (level === 'quarter') {
++        return `Q${value}`;
++    }
++    if (['month', 'day', 'hour', 'minute', 'second'].includes(level)) {
++        return String(value).padStart(2, '0');
++    }
++    return String(value);
++};
++const buildDateDrillContextFacet = (fields, axis) => {
++    const dims = fields.filter((field) => field.analyticType === 'dimension');
++    if (dims.length < 3) {
++        return null;
++    }
++    const leaf = dims[dims.length - 1];
++    if (!isDateDrillField(leaf)) {
++        return null;
++    }
++    const originFid = getDateDrillOriginFid(leaf);
++    let start = dims.length - 1;
++    while (start > 0 && isDateDrillField(dims[start - 1]) && getDateDrillOriginFid(dims[start - 1]) === originFid) {
++        start -= 1;
++    }
++    const run = dims.slice(start);
++    if (run.length < 3) {
++        return null;
++    }
++    const parents = run.slice(0, -1);
++    const fid = `${DATE_DRILL_CONTEXT_PREFIX}${axis}_${originFid}_${parents.map((field) => getDateDrillLevel(field)).join('_')}`;
++    return {
++        field: {
++            fid,
++            name: parents.map((field) => field.name).join(' / '),
++            semanticType: 'ordinal',
++            analyticType: 'dimension',
++            computed: true,
++        },
++        parents,
++    };
++};
++const addDateDrillContextValues = (dataSource, facets) => {
++    const activeFacets = facets.filter(Boolean);
++    if (activeFacets.length === 0) {
++        return dataSource;
++    }
++    return dataSource.map((row) => {
++        const next = { ...row };
++        for (const facet of activeFacets) {
++            next[facet.field.fid] = facet.parents.map((field) => formatDateDrillContextValue(field, row[field.fid])).join(' / ');
++        }
++        return next;
++    });
++};
+ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity, size, details = [], radius, shape, text, theta, interactiveScale, dataSource, layoutMode, width, height, defaultAggregated, geomType, stack, scales, mediaTheme, vegaConfig, displayOffset, }) {
+     const guard = defaultAggregated ? (x) => x ?? NULL_FIELD : (x) => (x ? (x.aggName === 'expr' ? NULL_FIELD : x) : NULL_FIELD);
+     const rows = rowsRaw.map(guard).filter((x) => x !== NULL_FIELD);
+@@ -17,15 +80,18 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+     const colRepeatFields = colMeas.length === 0 ? colDims.slice(-1) : colMeas;
+     const rowLeftFacetFields = rows.slice(0, -1).filter((f) => f.analyticType === 'dimension');
+     const colLeftFacetFields = columns.slice(0, -1).filter((f) => f.analyticType === 'dimension');
+-    const rowFacetField = rowLeftFacetFields.length > 0 ? rowLeftFacetFields[rowLeftFacetFields.length - 1] : NULL_FIELD;
+-    const colFacetField = colLeftFacetFields.length > 0 ? colLeftFacetFields[colLeftFacetFields.length - 1] : NULL_FIELD;
++    const rowDateDrillContext = buildDateDrillContextFacet(rows, 'row');
++    const colDateDrillContext = buildDateDrillContextFacet(columns, 'column');
++    const renderDataSource = addDateDrillContextValues(dataSource, [rowDateDrillContext, colDateDrillContext]);
++    const rowFacetField = rowDateDrillContext?.field ?? (rowLeftFacetFields.length > 0 ? rowLeftFacetFields[rowLeftFacetFields.length - 1] : NULL_FIELD);
++    const colFacetField = colDateDrillContext?.field ?? (colLeftFacetFields.length > 0 ? colLeftFacetFields[colLeftFacetFields.length - 1] : NULL_FIELD);
+     const geomFieldIds = [...rows, ...columns, color, opacity, size, ...details]
+         .filter((f) => Boolean(f))
+         .filter((f) => f.aggName !== 'expr')
+         .map((f) => f.fid);
+     const spec = {
+         data: {
+-            values: dataSource,
++            values: renderDataSource,
+         },
+         params: [
+             {
+@@ -53,8 +119,8 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+             spec.height = height - 5;
+         }
+         else {
+-            const rowNums = rowFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[rowFacetField.fid])).size : 1;
+-            const colNums = colFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[colFacetField.fid])).size : 1;
++            const rowNums = rowFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[rowFacetField.fid])).size : 1;
++            const colNums = colFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[colFacetField.fid])).size : 1;
+             spec.width = Math.floor(width / colNums);
+             spec.height = Math.floor(height / rowNums);
+         }
+@@ -77,10 +143,10 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+             stack,
+             geomType,
+             displayOffset,
+-            dataSource,
++            dataSource: renderDataSource,
+             vegaConfig,
+         });
+-        const singleView = scales ? resolveScales(scales, v, dataSource, mediaTheme) : v;
++        const singleView = scales ? resolveScales(scales, v, renderDataSource, mediaTheme) : v;
+         spec.mark = singleView.mark;
+         if ('encoding' in singleView) {
+             spec.encoding = singleView.encoding;
+@@ -111,8 +177,8 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+             spec.height = Math.floor(height / rowRepeatFields.length) - 5;
+         }
+         else {
+-            const rowNums = rowFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[rowFacetField.fid])).size : 1;
+-            const colNums = colFacetField !== NULL_FIELD ? new Set(dataSource.map((x) => x[colFacetField.fid])).size : 1;
++            const rowNums = rowFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[rowFacetField.fid])).size : 1;
++            const colNums = colFacetField !== NULL_FIELD ? new Set(renderDataSource.map((x) => x[colFacetField.fid])).size : 1;
+             spec.width = Math.floor(width / colRepeatFields.length / colNums);
+             spec.height = Math.floor(height / rowRepeatFields.length / rowNums);
+         }
+@@ -143,9 +209,9 @@ export function toVegaSpec({ rows: rowsRaw, columns: columnsRaw, color, opacity,
+                     hasLegend,
+                     hideLegend: !showLegend,
+                     displayOffset,
+-                    dataSource,
++                    dataSource: renderDataSource,
+                 });
+-                const singleView = scales ? resolveScales(scales, v, dataSource, mediaTheme) : v;
++                const singleView = scales ? resolveScales(scales, v, renderDataSource, mediaTheme) : v;
+                 let commonSpec = { ...spec };
+                 const ans = { ...commonSpec, ...singleView };
+                 if ('params' in commonSpec) {
 diff --git a/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js b/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
-index c6b33fb..86daa7e 100644
+index c6b33fb..1057d71 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
 @@ -36,7 +36,67 @@ export var Methods;
@@ -673,15 +887,8 @@ index c6b33fb..86daa7e 100644
      [Methods.changeSemanticType]: (data, channel, index, semanticType) => {
          return mutPath(data, `encodings.${channel}`, (f) => replace(f, index, (x) => ({ ...x, semanticType })));
      },
-@@ -583,4 +651,4 @@ export function convertChart(data) {
- export function parseChart(chart) {
-     return 'layout' in chart ? chart : convertChart(visSpecDecoder(forwardVisualConfigs(chart)));
- }
--//# sourceMappingURL=visSpecHistory.js.map
-\ No newline at end of file
-+//# sourceMappingURL=visSpecHistory.js.map
 diff --git a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js b/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
-index 35c01f9..3ccdbeb 100644
+index 35c01f9..b7d88b8 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
 +++ b/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
 @@ -14,6 +14,25 @@ import { toChatMessage } from "../models/chat";
@@ -710,7 +917,7 @@ index 35c01f9..3ccdbeb 100644
  export class VizSpecStore {
      visList;
      visIndex = 0;
-@@ -328,6 +346,15 @@ export class VizSpecStore {
+@@ -328,6 +347,15 @@ export class VizSpecStore {
              return;
          }
          const limit = GLOBAL_CONFIG.CHANNEL_LIMIT[destinationKey] ?? Infinity;
@@ -726,7 +933,7 @@ index 35c01f9..3ccdbeb 100644
          if (destMeta === sourceMeta) {
              this.visList[this.visIndex] = performers.moveField(this.visList[this.visIndex], sourceKey, sourceIndex, destinationKey, destinationIndex, limit);
          }
-@@ -384,6 +411,44 @@ export class VizSpecStore {
+@@ -384,6 +412,44 @@ export class VizSpecStore {
      createDateTimeDrilledField(stateKey, index, drillLevel, name, format, offset) {
          this.visList[this.visIndex] = performers.createDateDrillField(this.visList[this.visIndex], stateKey, index, drillLevel, uniqueId(), name, format, offset ?? new Date().getTimezoneOffset());
      }
@@ -771,13 +978,6 @@ index 35c01f9..3ccdbeb 100644
      createDateFeatureField(stateKey, index, drillLevel, name, format, offset) {
          this.visList[this.visIndex] = performers.createDateFeatureField(this.visList[this.visIndex], stateKey, index, drillLevel, uniqueId(), name, format, offset ?? new Date().getTimezoneOffset());
      }
-@@ -662,4 +727,4 @@ function geomAdapter(geom) {
-             return 'tick';
-     }
- }
--//# sourceMappingURL=visualSpecStore.js.map
-\ No newline at end of file
-+//# sourceMappingURL=visualSpecStore.js.map
 diff --git a/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js b/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js
 index 13234f7..0639f5d 100644
 --- a/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js
@@ -828,10 +1028,3 @@ index 13234f7..0639f5d 100644
          };
      }), [...viewKeys]);
      const aggregateOn = viewMeasures
-@@ -375,4 +376,4 @@ export const processExpression = (exp, allFields, config) => {
-     }
-     return exp;
- };
--//# sourceMappingURL=workflow.js.map
-\ No newline at end of file
-+//# sourceMappingURL=workflow.js.map

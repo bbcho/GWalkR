@@ -33,8 +33,8 @@ on.exit({
   unlink(parquet_dir, recursive = TRUE, force = TRUE)
 }, add = TRUE)
 
-DBI::dbExecute(fixture_con, "CREATE TABLE part1 AS SELECT 1::BIGINT AS id, CASE WHEN i % 2 = 0 THEN 'alpha' ELSE 'beta' END AS category, CAST(TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 MINUTE AS DATE) AS event_date, TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 MINUTE AS event_time, 1.0 AS value FROM range(0, 601) AS t(i)")
-DBI::dbExecute(fixture_con, "CREATE TABLE part2 AS SELECT 2::BIGINT AS id, CASE WHEN i % 2 = 0 THEN 'alpha' ELSE 'beta' END AS category, CAST(TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 MINUTE AS DATE) AS event_date, TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 MINUTE AS event_time, 1.0 AS value FROM range(601, 1201) AS t(i)")
+DBI::dbExecute(fixture_con, "CREATE TABLE part1 AS SELECT 1::BIGINT AS id, CASE WHEN i % 2 = 0 THEN 'alpha' ELSE 'beta' END AS category, CAST(TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 HOUR AS DATE) AS event_date, TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 HOUR AS event_time, 1.0 AS value FROM range(0, 601) AS t(i)")
+DBI::dbExecute(fixture_con, "CREATE TABLE part2 AS SELECT 2::BIGINT AS id, CASE WHEN i % 2 = 0 THEN 'alpha' ELSE 'beta' END AS category, CAST(TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 HOUR AS DATE) AS event_date, TIMESTAMP '2024-01-01 00:00:00' + i * INTERVAL 1 HOUR AS event_time, 1.0 AS value FROM range(601, 1201) AS t(i)")
 DBI::dbExecute(fixture_con, paste0("COPY part1 TO ", DBI::dbQuoteString(fixture_con, file.path(parquet_dir, "part1.parquet")), " (FORMAT parquet)"))
 DBI::dbExecute(fixture_con, paste0("COPY part2 TO ", DBI::dbQuoteString(fixture_con, file.path(parquet_dir, "part2.parquet")), " (FORMAT parquet)"))
 

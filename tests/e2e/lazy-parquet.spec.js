@@ -10,7 +10,7 @@ const encodedId = 'aWQ=';
 const encodedValue = 'dmFsdWU=';
 const encodedEventTime = 'ZXZlbnRfdGltZQ==';
 
-function waitForHttp(url, timeoutMs = 30000) {
+function waitForHttp(url, timeoutMs = 60000) {
     const started = Date.now();
     return new Promise((resolve, reject) => {
         const poll = () => {
@@ -56,10 +56,13 @@ async function dragFieldToChannel(page, fieldName, channelName) {
 }
 
 test.describe('lazy Parquet GWalkR', () => {
+    test.setTimeout(90000);
+
     let app;
     let output = '';
 
-    test.beforeAll(async () => {
+    test.beforeAll(async ({}, testInfo) => {
+        testInfo.setTimeout(90000);
         app = spawn('Rscript', ['--vanilla', 'tests/e2e/lazy-parquet-app.R'], {
             cwd: root,
             env: {
@@ -153,6 +156,8 @@ test.describe('lazy Parquet GWalkR', () => {
         await expect(page.getByText('MONTH(event_time)').first()).toBeVisible({ timeout: 30000 });
         await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
         await expect(page.getByText('DAY(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
+        await expect(page.getByText('HOUR(event_time)').first()).toBeVisible({ timeout: 30000 });
 
         const chartResponse = page.waitForResponse((response) => {
             if (!response.url().includes('sql=') || !response.ok()) {
@@ -165,6 +170,7 @@ test.describe('lazy Parquet GWalkR', () => {
                 /EXTRACT\s*\(\s*QUARTER\s+FROM/i.test(sql) &&
                 /EXTRACT\s*\(\s*MONTH\s+FROM/i.test(sql) &&
                 /EXTRACT\s*\(\s*DAY\s+FROM/i.test(sql) &&
+                /EXTRACT\s*\(\s*HOUR\s+FROM/i.test(sql) &&
                 sql.includes(encodedEventTime) &&
                 sql.includes(encodedValue)
             );
@@ -179,11 +185,12 @@ test.describe('lazy Parquet GWalkR', () => {
         expect(sql).toMatch(/EXTRACT\s*\(\s*QUARTER\s+FROM/i);
         expect(sql).toMatch(/EXTRACT\s*\(\s*MONTH\s+FROM/i);
         expect(sql).toMatch(/EXTRACT\s*\(\s*DAY\s+FROM/i);
+        expect(sql).toMatch(/EXTRACT\s*\(\s*HOUR\s+FROM/i);
         expect(sql).not.toContain('DATE_TRUNC');
         expect(sql).toContain(encodedEventTime);
         expect(sql).toContain(encodedValue);
         expect(sql).not.toMatch(/LIMIT\s+50000/i);
-        expect(chartRows.length).toBeGreaterThan(0);
+        expect(chartRows.length).toBeGreaterThan(24);
         expect(chartRows.some((row) => Number(row[`${encodedValue}_sum`]) > 0)).toBeTruthy();
 
         const canvas = page.locator('canvas.marks').first();
