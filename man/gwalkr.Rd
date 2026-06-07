@@ -42,9 +42,9 @@ only be one of "measure" or "dimension". \code{semanticType} can only be one of
 
 \item{kernelComputation}{An optional boolean to enable the kernel mode computation which is much more efficient. Requires duckdb package installed. Default is FALSE.}
 
-\item{autoTemporalDrill}{Whether kernel mode should automatically replace dropped raw temporal fields with a visible date drill field. Default is TRUE.}
+\item{autoTemporalDrill}{Whether kernel mode should turn dropped raw temporal fields into Tableau-style shelf date hierarchy pills. Default is TRUE.}
 
-\item{autoTemporalDrillMaxGroups}{Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.}
+\item{autoTemporalDrillMaxGroups}{Deprecated; retained for compatibility with earlier lazy temporal drill behavior.}
 }
 \value{
 An \code{htmlwidget} object that can be rendered in R environments

@@ -20,8 +20,8 @@
 #' @param toolbarExclude An optional list of strings to exclude tools from toolbar UI.
 #' @param hivePartitioning Whether DuckDB should infer Hive partition columns. Default is TRUE.
 #' @param unionByName Whether DuckDB should union mismatched Parquet schemas by name. Default is FALSE.
-#' @param autoTemporalDrill Whether dropped raw temporal fields should be replaced with a visible date drill field. Default is TRUE.
-#' @param autoTemporalDrillMaxGroups Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.
+#' @param autoTemporalDrill Whether dropped raw temporal fields should become Tableau-style shelf date hierarchy pills. Default is TRUE.
+#' @param autoTemporalDrillMaxGroups Deprecated; retained for compatibility with earlier lazy temporal drill behavior.
 #'
 #' @return A Shiny-backed GWalkR interface when called interactively.
 #'

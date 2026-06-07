@@ -96,11 +96,9 @@ test.describe('lazy Parquet GWalkR', () => {
 
     test('renders without embedding raw rows and serves SQL endpoint data', async ({ page, request }) => {
         const endpointRequests = [];
-        const sqlRequests = [];
         page.on('request', (req) => {
             if (req.url().includes('sql=')) {
                 endpointRequests.push(req.url());
-                sqlRequests.push(new URL(req.url()).searchParams.get('sql') || '');
             }
         });
         await page.goto(baseURL);
@@ -138,24 +136,40 @@ test.describe('lazy Parquet GWalkR', () => {
         await page.getByRole('tab', { name: 'Visualization' }).click();
 
         await dragFieldToChannel(page, 'event_time', 'X-Axis');
-        await expect(page.getByText('Auto: hour(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await expect(page.getByText('YEAR(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
+        await expect(page.getByText('QUARTER(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
+        await expect(page.getByText('MONTH(event_time)').first()).toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill up event_time' }).last().click();
+        await expect(page.getByText('MONTH(event_time)').first()).not.toBeVisible({ timeout: 30000 });
+        await page.getByRole('button', { name: 'Drill down event_time' }).last().click();
+        await expect(page.getByText('MONTH(event_time)').first()).toBeVisible({ timeout: 30000 });
 
         const chartResponse = page.waitForResponse((response) => {
             if (!response.url().includes('sql=') || !response.ok()) {
                 return false;
             }
             const sql = new URL(response.url()).searchParams.get('sql') || '';
-            return sql.includes('gwalkr_mid_table') && sql.includes("DATE_TRUNC('HOUR'") && sql.includes(encodedEventTime) && sql.includes(encodedValue);
+            return (
+                sql.includes('gwalkr_mid_table') &&
+                sql.includes("DATE_TRUNC('YEAR'") &&
+                sql.includes("DATE_TRUNC('QUARTER'") &&
+                sql.includes("DATE_TRUNC('MONTH'") &&
+                sql.includes(encodedEventTime) &&
+                sql.includes(encodedValue)
+            );
         }, { timeout: 30000 });
         await dragFieldToChannel(page, 'value', 'Y-Axis');
         const chartEndpointResponse = await chartResponse;
 
         const sql = new URL(chartEndpointResponse.url()).searchParams.get('sql') || '';
         expect(sql).toContain('gwalkr_mid_table');
-        expect(sql).toContain("DATE_TRUNC('HOUR'");
+        expect(sql).toContain("DATE_TRUNC('YEAR'");
+        expect(sql).toContain("DATE_TRUNC('QUARTER'");
+        expect(sql).toContain("DATE_TRUNC('MONTH'");
         expect(sql).toContain(encodedEventTime);
         expect(sql).toContain(encodedValue);
         expect(sql).not.toMatch(/LIMIT\s+50000/i);
-        expect(sqlRequests.some((requestSql) => requestSql.includes('approx_count_distinct') && requestSql.includes(encodedEventTime))).toBeTruthy();
     });
 });

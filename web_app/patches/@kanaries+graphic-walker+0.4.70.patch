@@ -1,0 +1,836 @@
+diff --git a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/multiEncodeEditor.js b/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/multiEncodeEditor.js
+index d6f249b..95a0a97 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/multiEncodeEditor.js
++++ b/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/multiEncodeEditor.js
+@@ -1,7 +1,7 @@
+ import React, { useMemo } from 'react';
+ import { observer } from 'mobx-react-lite';
+ import { useVizStore } from '../../store';
+-import { ChevronUpDownIcon, TrashIcon } from '@heroicons/react/24/outline';
++import { ChevronUpDownIcon, MinusIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+ import { useTranslation } from 'react-i18next';
+ import { COUNT_FIELD_ID, MEA_KEY_ID, MEA_VAL_ID } from '../../constants';
+ import DropdownContext from '../../components/dropdownContext';
+@@ -37,12 +37,13 @@ const SingleEncodeEditor = (props) => {
+     }, [allFields]);
+     return (React.createElement("div", { className: "relative select-none flex flex-col py-0.5 px-1 touch-none", ...provided.droppableProps, ref: refMapper(provided.innerRef) },
+         channelItems.map((channelItem, index) => {
++            const dateDrillState = vizStore.getDateDrillState?.(dkey.id, index);
+             return (React.createElement(Draggable, { key: `encode_${dkey.id}_${index}_${getFieldIdentifier(channelItem)}`, draggableId: `encode_${dkey.id}_${index}_${getFieldIdentifier(channelItem)}`, index: index }, (provided, snapshot) => {
+                 return (React.createElement("div", { ref: refMapper(provided.innerRef), ...provided.draggableProps, ...provided.dragHandleProps, className: 'flex items-stretch h-[30px] my-0.5 relative touch-none' +
+                         (provided.draggableProps.style?.transform ? ' z-10' : '') +
+                         (channelItem.aggName === 'expr' && !config.defaultAggregated ? ' !opacity-50' : '') },
+                     React.createElement("div", { onClick: () => {
+-                            vizStore.removeField(dkey.id, 0);
++                            vizStore.removeField(dkey.id, index);
+                         }, className: "grow-0 shrink-0 px-1.5 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" },
+                         React.createElement(TrashIcon, { className: "w-4" })),
+                     React.createElement(PillActions, { className: "flex-1 flex items-center border border-l-0 px-2 space-x-2 truncate" },
+@@ -51,12 +52,24 @@ const SingleEncodeEditor = (props) => {
+                             }, className: "flex-1" },
+                             React.createElement("span", { className: "flex-1 truncate", title: channelItem.name }, channelItem.name))),
+                         channelItem.fid !== MEA_KEY_ID && React.createElement("span", { className: "flex-1 truncate" }, channelItem.name),
++                        dateDrillState?.canDrillUp && (React.createElement("button", { type: "button", title: `Drill up ${dateDrillState.originName}`, "aria-label": `Drill up ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                                event.preventDefault();
++                                event.stopPropagation();
++                                vizStore.removeField(dkey.id, index);
++                            } },
++                            React.createElement(MinusIcon, { className: "w-3" }))),
++                        dateDrillState?.canDrillDown && (React.createElement("button", { type: "button", title: `Drill down ${dateDrillState.originName}`, "aria-label": `Drill down ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                                event.preventDefault();
++                                event.stopPropagation();
++                                vizStore.drillDownDateField(dkey.id, index);
++                            } },
++                            React.createElement(PlusIcon, { className: "w-3" }))),
+                         ' ',
+                         channelItem.analyticType === 'measure' &&
+                             channelItem.fid !== COUNT_FIELD_ID &&
+                             config.defaultAggregated &&
+                             channelItem.aggName !== 'expr' && (React.createElement(DropdownContext, { options: aggregationOptions, onSelect: (value) => {
+-                                vizStore.setFieldAggregator(dkey.id, 0, value);
++                                vizStore.setFieldAggregator(dkey.id, index, value);
+                             } },
+                             React.createElement("span", { className: "bg-transparent text-muted-foreground float-right focus:outline-none focus: dark:focus: flex items-center ml-2" },
+                                 channelItem.aggName || '',
+@@ -68,4 +81,4 @@ const SingleEncodeEditor = (props) => {
+         React.createElement("div", { className: `p-1.5 m-1 bg-muted text-muted-foreground pointer-events-none border flex item-center justify-center grow ${(snapshot.draggingFromThisWith && channelItems.length === 1) || channelItems.length === 0 ? 'opacity-100' : 'opacity-0'} absolute inset-0 z-0` }, t('actions.drop_field'))));
+ };
+ export default observer(SingleEncodeEditor);
+-//# sourceMappingURL=multiEncodeEditor.js.map
+\ No newline at end of file
++//# sourceMappingURL=multiEncodeEditor.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js b/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js
+index 3ee2cfa..f430a39 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js
++++ b/node_modules/@kanaries/graphic-walker/dist/fields/encodeFields/singleEncodeEditor.js
+@@ -1,7 +1,7 @@
+ import React, { useMemo } from 'react';
+ import { observer } from 'mobx-react-lite';
+ import { useVizStore } from '../../store';
+-import { ChevronUpDownIcon, TrashIcon } from '@heroicons/react/24/outline';
++import { ChevronUpDownIcon, MinusIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+ import { useTranslation } from 'react-i18next';
+ import { COUNT_FIELD_ID, MEA_KEY_ID, MEA_VAL_ID } from '../../constants';
+ import DropdownContext from '../../components/dropdownContext';
+@@ -21,6 +21,7 @@ const SingleEncodeEditor = (props) => {
+     const { allEncodings, config, allFields } = vizStore;
+     const folds = config.folds ?? [];
+     const channelItem = allEncodings[dkey.id][0];
++    const dateDrillState = channelItem ? vizStore.getDateDrillState?.(dkey.id, 0) : null;
+     const { t } = useTranslation();
+     const aggregationOptions = useMemo(() => {
+         return GLOBAL_CONFIG.AGGREGATOR_LIST.map((op) => ({
+@@ -51,6 +52,18 @@ const SingleEncodeEditor = (props) => {
+                         }, className: "flex-1" },
+                         React.createElement("span", { className: "flex-1 truncate", title: channelItem.name }, channelItem.name))),
+                     channelItem.fid !== MEA_KEY_ID && React.createElement("span", { className: "flex-1 truncate" }, channelItem.name),
++                    dateDrillState?.canDrillUp && (React.createElement("button", { type: "button", title: `Drill up ${dateDrillState.originName}`, "aria-label": `Drill up ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                            event.preventDefault();
++                            event.stopPropagation();
++                            vizStore.removeField(dkey.id, 0);
++                        } },
++                        React.createElement(MinusIcon, { className: "w-3" }))),
++                    dateDrillState?.canDrillDown && (React.createElement("button", { type: "button", title: `Drill down ${dateDrillState.originName}`, "aria-label": `Drill down ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                            event.preventDefault();
++                            event.stopPropagation();
++                            vizStore.drillDownDateField(dkey.id, 0);
++                        } },
++                        React.createElement(PlusIcon, { className: "w-3" }))),
+                     ' ',
+                     channelItem.analyticType === 'measure' &&
+                         channelItem.fid !== COUNT_FIELD_ID &&
+@@ -64,4 +77,4 @@ const SingleEncodeEditor = (props) => {
+         }))));
+ };
+ export default observer(SingleEncodeEditor);
+-//# sourceMappingURL=singleEncodeEditor.js.map
+\ No newline at end of file
++//# sourceMappingURL=singleEncodeEditor.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js b/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js
+index 75513a1..99df561 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js
++++ b/node_modules/@kanaries/graphic-walker/dist/fields/obComponents/obPill.js
+@@ -1,4 +1,4 @@
+-import { BarsArrowDownIcon, BarsArrowUpIcon, ChevronUpDownIcon } from '@heroicons/react/24/outline';
++import { BarsArrowDownIcon, BarsArrowUpIcon, ChevronUpDownIcon, MinusIcon, PlusIcon } from '@heroicons/react/24/outline';
+ import { observer } from 'mobx-react-lite';
+ import React, { useMemo } from 'react';
+ import { useTranslation } from 'react-i18next';
+@@ -14,6 +14,7 @@ const OBPill = (props) => {
+     const vizStore = useVizStore();
+     const { config, allFields } = vizStore;
+     const field = vizStore.allEncodings[dkey.id][fIndex];
++    const dateDrillState = vizStore.getDateDrillState?.(dkey.id, fIndex);
+     const { t } = useTranslation('translation', { keyPrefix: 'constant.aggregator' });
+     const aggregationOptions = useMemo(() => {
+         return GLOBAL_CONFIG.AGGREGATOR_LIST.map((op) => ({
+@@ -35,6 +36,18 @@ const OBPill = (props) => {
+             } },
+             React.createElement("span", { className: "flex-1 truncate" }, field.name))),
+         !folds && React.createElement("span", { className: "flex-1 truncate" }, field.name),
++        dateDrillState?.canDrillUp && (React.createElement("button", { type: "button", title: `Drill up ${dateDrillState.originName}`, "aria-label": `Drill up ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                event.preventDefault();
++                event.stopPropagation();
++                vizStore.removeField(dkey.id, fIndex);
++            } },
++            React.createElement(MinusIcon, { className: "w-3" }))),
++        dateDrillState?.canDrillDown && (React.createElement("button", { type: "button", title: `Drill down ${dateDrillState.originName}`, "aria-label": `Drill down ${dateDrillState.originName}`, className: "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted", onMouseDown: (event) => event.stopPropagation(), onClick: (event) => {
++                event.preventDefault();
++                event.stopPropagation();
++                vizStore.drillDownDateField(dkey.id, fIndex);
++            } },
++            React.createElement(PlusIcon, { className: "w-3" }))),
+         "\u00A0",
+         field.analyticType === 'measure' && field.fid !== COUNT_FIELD_ID && config.defaultAggregated && field.aggName !== 'expr' && (React.createElement(DropdownContext, { options: aggregationOptions, onSelect: (value) => {
+                 vizStore.setFieldAggregator(dkey.id, fIndex, value);
+@@ -46,4 +59,4 @@ const OBPill = (props) => {
+         field.analyticType === 'dimension' && field.sort === 'descending' && (React.createElement(BarsArrowDownIcon, { className: "float-right w-3", role: "status", "aria-label": "Sorted in descending order" }))));
+ };
+ export default observer(OBPill);
+-//# sourceMappingURL=obPill.js.map
+\ No newline at end of file
++//# sourceMappingURL=obPill.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
+index 106f2c3..ff10ad3 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
++++ b/node_modules/@kanaries/graphic-walker/dist/graphic-walker.es.js
+@@ -16844,6 +16844,19 @@ function Sle(e) {
+     timeline: []
+   };
+ }
++const GWR_LINT_DATE_DRILL_PARAM = (e, t) => {
++  var n;
++  return (n = e.expression) == null ? void 0 : n.params.find((i) => i.type === t)?.value;
++}, GWR_LINT_DATE_DRILL_ORIGIN_FID = (e) => {
++  var t;
++  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_LINT_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
++}, GWR_LINT_IS_DATE_DRILL_FIELD = (e) => {
++  var t;
++  return (e == null ? void 0 : e.computed) === !0 && ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill";
++}, GWR_LINT_IS_DATE_DRILL_CONTINUATION = (e, t) => {
++  const n = t[t.length - 1];
++  return GWR_LINT_IS_DATE_DRILL_FIELD(e) && GWR_LINT_IS_DATE_DRILL_FIELD(n) && GWR_LINT_DATE_DRILL_ORIGIN_FID(e) === GWR_LINT_DATE_DRILL_ORIGIN_FID(n);
++};
+ const Vd = {
+   /**
+    * measures should appear after dimensions, for we do not apply cross operator on measures.
+@@ -16857,7 +16870,7 @@ const Vd = {
+   crossLimit(e) {
+     return function(t) {
+       let n = 0;
+-      return t.reduce((i, r) => (r.analyticType === "dimension" && n < e && (i.push(r), n++), r.analyticType === "measure" && i.push(r), i), []);
++      return t.reduce((i, r) => (r.analyticType === "dimension" && (n < e || GWR_LINT_IS_DATE_DRILL_CONTINUATION(r, i)) && (i.push(r), n++), r.analyticType === "measure" && i.push(r), i), []);
+     };
+   },
+   forceAnalyticType(e) {
+@@ -23477,8 +23490,79 @@ Nl.finishDraft.bind(Nl);
+ const NHe = $E;
+ var Et;
+ (function(e) {
+-  e[e.setConfig = 0] = "setConfig", e[e.removeField = 1] = "removeField", e[e.reorderField = 2] = "reorderField", e[e.moveField = 3] = "moveField", e[e.cloneField = 4] = "cloneField", e[e.createBinlogField = 5] = "createBinlogField", e[e.appendFilter = 6] = "appendFilter", e[e.modFilter = 7] = "modFilter", e[e.writeFilter = 8] = "writeFilter", e[e.setName = 9] = "setName", e[e.applySort = 10] = "applySort", e[e.transpose = 11] = "transpose", e[e.setLayout = 12] = "setLayout", e[e.setFieldAggregator = 13] = "setFieldAggregator", e[e.setGeoData = 14] = "setGeoData", e[e.setCoordSystem = 15] = "setCoordSystem", e[e.createDateDrillField = 16] = "createDateDrillField", e[e.createDateFeatureField = 17] = "createDateFeatureField", e[e.changeSemanticType = 18] = "changeSemanticType", e[e.setFilterAggregator = 19] = "setFilterAggregator", e[e.addFoldField = 20] = "addFoldField", e[e.upsertPaintField = 21] = "upsertPaintField", e[e.addSQLComputedField = 22] = "addSQLComputedField", e[e.removeAllField = 23] = "removeAllField", e[e.editAllField = 24] = "editAllField", e[e.replaceWithNLPQuery = 25] = "replaceWithNLPQuery";
++  e[e.setConfig = 0] = "setConfig", e[e.removeField = 1] = "removeField", e[e.reorderField = 2] = "reorderField", e[e.moveField = 3] = "moveField", e[e.cloneField = 4] = "cloneField", e[e.createBinlogField = 5] = "createBinlogField", e[e.appendFilter = 6] = "appendFilter", e[e.modFilter = 7] = "modFilter", e[e.writeFilter = 8] = "writeFilter", e[e.setName = 9] = "setName", e[e.applySort = 10] = "applySort", e[e.transpose = 11] = "transpose", e[e.setLayout = 12] = "setLayout", e[e.setFieldAggregator = 13] = "setFieldAggregator", e[e.setGeoData = 14] = "setGeoData", e[e.setCoordSystem = 15] = "setCoordSystem", e[e.createDateDrillField = 16] = "createDateDrillField", e[e.createDateFeatureField = 17] = "createDateFeatureField", e[e.changeSemanticType = 18] = "changeSemanticType", e[e.setFilterAggregator = 19] = "setFilterAggregator", e[e.addFoldField = 20] = "addFoldField", e[e.upsertPaintField = 21] = "upsertPaintField", e[e.addSQLComputedField = 22] = "addSQLComputedField", e[e.removeAllField = 23] = "removeAllField", e[e.editAllField = 24] = "editAllField", e[e.replaceWithNLPQuery = 25] = "replaceWithNLPQuery", e[e.createDateDrillShelfField = 26] = "createDateDrillShelfField";
+ })(Et || (Et = {}));
++const GWR_DATE_DRILL_LEVELS = ["year", "quarter", "month", "day", "hour", "minute", "second"], GWR_DATE_DRILL_CHANNELS = /* @__PURE__ */ new Set(["rows", "columns"]), GWR_DATE_DRILL_LABELS = {
++  year: "YEAR",
++  quarter: "QUARTER",
++  month: "MONTH",
++  day: "DAY",
++  hour: "HOUR",
++  minute: "MINUTE",
++  second: "SECOND"
++}, GWR_DATE_DRILL_PARAM = (e, t) => {
++  var n;
++  return (n = e.expression) == null ? void 0 : n.params.find((i) => i.type === t)?.value;
++}, GWR_DATE_DRILL_ORIGIN_FID = (e) => {
++  var t;
++  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "field") ?? e.fid : e.fid;
++}, GWR_DATE_DRILL_ORIGIN_NAME = (e) => {
++  var t;
++  return e.basename || (((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "field") : void 0) || e.name || e.fid;
++}, GWR_DATE_DRILL_LEVEL = (e) => {
++  var t;
++  return ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill" ? GWR_DATE_DRILL_PARAM(e, "value") : void 0;
++}, GWR_IS_DATE_DRILL_FIELD = (e) => {
++  var t;
++  return (e == null ? void 0 : e.computed) === !0 && ((t = e.expression) == null ? void 0 : t.op) === "dateTimeDrill";
++}, GWR_FIND_DATE_DRILL_RUN = (e, t) => {
++  const n = GWR_DATE_DRILL_ORIGIN_FID(e[t]);
++  let i = t, r = t;
++  for (; i > 0 && GWR_IS_DATE_DRILL_FIELD(e[i - 1]) && GWR_DATE_DRILL_ORIGIN_FID(e[i - 1]) === n; )
++    i -= 1;
++  for (; r < e.length - 1 && GWR_IS_DATE_DRILL_FIELD(e[r + 1]) && GWR_DATE_DRILL_ORIGIN_FID(e[r + 1]) === n; )
++    r += 1;
++  return { start: i, end: r };
++}, GWR_BUILD_DATE_DRILL_FIELD = (e, t, n, i, r) => {
++  const a = GWR_DATE_DRILL_ORIGIN_FID(e), o = GWR_DATE_DRILL_ORIGIN_NAME(e), s = GWR_DATE_DRILL_LABELS[t] ?? t.toUpperCase(), l = nr(r) ? r : e.offset;
++  return {
++    fid: n,
++    name: `${s}(${o})`,
++    basename: o,
++    semanticType: "temporal",
++    analyticType: e.analyticType,
++    aggName: "sum",
++    computed: !0,
++    timeUnit: t,
++    offset: l,
++    expression: {
++      op: "dateTimeDrill",
++      as: n,
++      params: [
++        {
++          type: "field",
++          value: a
++        },
++        {
++          type: "value",
++          value: t
++        },
++        ...i ? [
++          {
++            type: "format",
++            value: i
++          }
++        ] : [],
++        ...nr(l) ? [
++          {
++            type: "offset",
++            value: l
++          }
++        ] : []
++      ]
++    }
++  };
++};
+ const oY = {
+   [Et.setConfig]: (e, t, n) => Qn(e, "config", (i) => ({ ...i, [t]: n })),
+   [Et.removeField]: (e, t, n) => Qn(e, `encodings.${t}`, (i) => QD(i, n)),
+@@ -23630,6 +23714,13 @@ const oY = {
+     };
+     return Qn(e, `encodings.${t}`, (u) => u.concat(c));
+   },
++  [Et.createDateDrillShelfField]: (e, t, n, i, r, a, o, s, l, c) => {
++    const u = e.encodings[t][n];
++    if (!u)
++      return e;
++    const d = GWR_BUILD_DATE_DRILL_FIELD(u, a, o, l, c);
++    return Qn(e, `encodings.${i}`, (m) => JI(m, d, r).slice(0, s ?? 1 / 0));
++  },
+   [Et.changeSemanticType]: (e, t, n, i) => Qn(e, `encodings.${t}`, (r) => Bf(r, n, (a) => ({ ...a, semanticType: i }))),
+   [Et.setFilterAggregator]: (e, t, n) => Qn(e, "encodings.filters", (i) => Bf(i, t, (r) => ({ ...r, aggName: n || "sum", enableAgg: !!n, rule: null }))),
+   [Et.addFoldField]: (e, t, n, i, r, a, o) => {
+@@ -24179,9 +24270,9 @@ const o5 = (e) => {
+     rule: n
+   });
+ }, _p = (e, t, n, i, r, a, o = [], s, l) => {
+-  const c = n.find((C) => C.fid === Fi) && i.find((C) => C.fid === Li), u = n.filter((C) => C.fid !== Fi), d = i.filter((C) => C.fid !== Li);
++  const GWR_WORKFLOW_FIELDS = f7([...t, ...n, ...i, ...e], (C) => C.fid), c = n.find((C) => C.fid === Fi) && i.find((C) => C.fid === Li), u = n.filter((C) => C.fid !== Fi), d = i.filter((C) => C.fid !== Li);
+   if (c) {
+-    const C = i.find(($) => $.fid === Li).aggName, O = o.map(($) => t.find((A) => A.fid === $)).filter(Boolean).map(($) => Kle($, C));
++    const C = i.find(($) => $.fid === Li).aggName, O = o.map(($) => GWR_WORKFLOW_FIELDS.find((A) => A.fid === $)).filter(Boolean).map(($) => Kle($, C));
+     u.push(...O.filter(($) => ($ == null ? void 0 : $.analyticType) === "dimension")), d.push(...O.filter(($) => ($ == null ? void 0 : $.analyticType) === "measure"));
+   }
+   const m = new Set([...u, ...d, ...e].map((C) => C.fid));
+@@ -24194,9 +24285,9 @@ const o5 = (e) => {
+     type: "filter",
+     filters: I
+   });
+-  const J = p7(t.filter((C) => C.computed && C.expression && !(C.expression.op === "expr" && C.aggName === "expr")).map((C) => ({
++  const J = p7(GWR_WORKFLOW_FIELDS.filter((C) => C.computed && C.expression && !(C.expression.op === "expr" && C.aggName === "expr")).map((C) => ({
+     key: C.fid,
+-    expression: RX(C.expression, t, { timezoneDisplayOffset: l })
++    expression: RX(C.expression, GWR_WORKFLOW_FIELDS, { timezoneDisplayOffset: l })
+   })), [...m]);
+   J.length && (f = {
+     type: "transform",
+@@ -24207,9 +24298,9 @@ const o5 = (e) => {
+     type: "filter",
+     filters: F
+   });
+-  const N = e.filter((C) => C.enableAgg && C.aggName && C.rule), E = p7(t.filter((C) => C.computed && C.expression && C.expression.op === "expr" && C.aggName === "expr").map((C) => ({
++  const N = e.filter((C) => C.enableAgg && C.aggName && C.rule), E = p7(GWR_WORKFLOW_FIELDS.filter((C) => C.computed && C.expression && C.expression.op === "expr" && C.aggName === "expr").map((C) => ({
+     key: C.fid,
+-    expression: RX(C.expression, t, { timezoneDisplayOffset: l })
++    expression: RX(C.expression, GWR_WORKFLOW_FIELDS, { timezoneDisplayOffset: l })
+   })), [...m]), g = d.filter((C) => C.aggName).map((C) => [C.fid, C.aggName]).concat(N.map((C) => [C.fid, C.aggName])).concat(E.map((C) => [C.expression.params[0].value, "expr"])), R = r && (g.length || d.length === 0 && u.length > 0);
+   return R ? y = {
+     type: "view",
+@@ -24848,7 +24939,8 @@ const bFe = {
+   [Et.addSQLComputedField]: () => "",
+   [Et.removeAllField]: () => "",
+   [Et.editAllField]: () => "",
+-  [Et.replaceWithNLPQuery]: () => ""
++  [Et.replaceWithNLPQuery]: () => "",
++  [Et.createDateDrillShelfField]: () => ""
+ };
+ function fFe(e, t) {
+   const [n, ...i] = t;
+@@ -25136,6 +25228,10 @@ class yFe {
+     if (o && s && (a.fid === Fi || a.fid === Li || a.fid === Jr || a.fid === sr))
+       return;
+     const l = jt.CHANNEL_LIMIT[i] ?? 1 / 0;
++    if (this.isTableauTemporalDrillEnabled() && o && !s && GWR_DATE_DRILL_CHANNELS.has(i) && a.semanticType === "temporal" && a.computed !== !0) {
++      this.visList[this.visIndex] = si.createDateDrillShelfField(this.visList[this.visIndex], t, n, i, r, "year", ul(), 1 / 0, "timestamp", a.offset);
++      return;
++    }
+     if (s === o)
+       this.visList[this.visIndex] = si.moveField(this.visList[this.visIndex], t, n, i, r, l);
+     else if (s)
+@@ -25174,6 +25270,32 @@ class yFe {
+   createDateTimeDrilledField(t, n, i, r, a, o) {
+     this.visList[this.visIndex] = si.createDateDrillField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
+   }
++  isTableauTemporalDrillEnabled() {
++    return this.config.tableauTemporalDrill === !0;
++  }
++  getDateDrillState(t, n) {
++    if (!this.isTableauTemporalDrillEnabled() || !GWR_DATE_DRILL_CHANNELS.has(t))
++      return null;
++    const i = this.currentEncodings[t], r = i[n];
++    if (!GWR_IS_DATE_DRILL_FIELD(r))
++      return null;
++    const a = GWR_DATE_DRILL_LEVEL(r), o = GWR_DATE_DRILL_LEVELS.indexOf(a);
++    if (o < 0)
++      return null;
++    const s = GWR_FIND_DATE_DRILL_RUN(i, n), l = n === s.end, c = r.basename || GWR_DATE_DRILL_ORIGIN_FID(r);
++    return {
++      canDrillDown: l && o < GWR_DATE_DRILL_LEVELS.length - 1,
++      canDrillUp: l && s.end > s.start,
++      originName: c
++    };
++  }
++  drillDownDateField(t, n) {
++    const i = this.getDateDrillState(t, n);
++    if (!(i != null && i.canDrillDown))
++      return;
++    const r = this.currentEncodings[t], a = r[n], o = GWR_DATE_DRILL_LEVELS.indexOf(GWR_DATE_DRILL_LEVEL(a)), s = GWR_FIND_DATE_DRILL_RUN(r, n), l = GWR_DATE_DRILL_LEVELS[o + 1];
++    this.visList[this.visIndex] = si.createDateDrillShelfField(this.visList[this.visIndex], t, n, t, s.end + 1, l, ul(), 1 / 0, "timestamp", a.offset);
++  }
+   createDateFeatureField(t, n, i, r, a, o) {
+     this.visList[this.visIndex] = si.createDateFeatureField(this.visList[this.visIndex], t, n, i, ul(), r, a, o ?? (/* @__PURE__ */ new Date()).getTimezoneOffset());
+   }
+@@ -33100,6 +33222,7 @@ function uBe(e, t) {
+   return v.createElement(v.Fragment, null, !n && i ? v.createElement(IC, { ref: t, ...e }) : v.createElement(ode, { ref: t, ...e }));
+ }
+ let IC = Gr(cBe), ode = Gr(lBe), dBe = Gr(uBe), wS = Object.assign(IC, { Child: dBe, Root: IC });
++const GWR_DATE_DRILL_BUTTON_CLASS = "shrink-0 inline-flex items-center justify-center h-5 w-5 rounded border text-muted-foreground hover:bg-muted";
+ const mBe = (e) => {
+   const { options: t = [], disable: n = !1, selectedKeys: i = [], onSelect: r, className: a = "", required: o } = e, [s, l] = Re(t.filter((d) => i.includes(d.key)));
+   Le(() => {
+@@ -33150,28 +33273,42 @@ const mBe = (e) => {
+     )
+   );
+ }, BO = mBe, bBe = (e) => {
+-  const { provided: t, dkey: n, fIndex: i } = e, r = En(), { config: a, allFields: o } = r, s = r.allEncodings[n.id][i], { t: l } = fn("translation", { keyPrefix: "constant.aggregator" }), c = Me(() => jt.AGGREGATOR_LIST.map((m) => ({
++  const { provided: t, dkey: n, fIndex: i } = e, r = En(), { config: a, allFields: o } = r, s = r.allEncodings[n.id][i], l = r.getDateDrillState?.(n.id, i), { t: c } = fn("translation", { keyPrefix: "constant.aggregator" }), u = Me(() => jt.AGGREGATOR_LIST.map((m) => ({
+     value: m,
+-    label: l(m)
+-  })), []), u = Me(() => o.filter((b) => b.analyticType === "measure" && b.fid !== Li).map((b) => ({
++    label: c(m)
++  })), []), d = Me(() => o.filter((b) => b.analyticType === "measure" && b.fid !== Li).map((b) => ({
+     key: b.fid,
+     label: b.name
+-  })), [o]), d = s.fid === Fi ? a.folds ?? [] : null;
++  })), [o]), p = s.fid === Fi ? a.folds ?? [] : null;
+   return v.createElement(
+     tEe,
+     { ref: Jc(t.innerRef), colType: s.analyticType === "dimension" ? "discrete" : "continuous", className: `${s.aggName === "expr" && !a.defaultAggregated ? "!opacity-50 touch-none" : "touch-none"}`, ...t.draggableProps, ...t.dragHandleProps },
+-    d && v.createElement(
++    p && v.createElement(
+       BO,
+-      { options: u, selectedKeys: d, onSelect: (m) => {
++      { options: d, selectedKeys: p, onSelect: (m) => {
+         r.setVisualConfig("folds", m);
+       } },
+       v.createElement("span", { className: "flex-1 truncate" }, s.name)
+     ),
+-    !d && v.createElement("span", { className: "flex-1 truncate" }, s.name),
++    !p && v.createElement("span", { className: "flex-1 truncate" }, s.name),
++    (l == null ? void 0 : l.canDrillUp) && v.createElement(
++      "button",
++      { type: "button", title: `Drill up ${l.originName}`, "aria-label": `Drill up ${l.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (m) => m.stopPropagation(), onClick: (m) => {
++        m.preventDefault(), m.stopPropagation(), r.removeField(n.id, i);
++      } },
++      v.createElement("span", { className: "text-xs leading-none" }, "-")
++    ),
++    (l == null ? void 0 : l.canDrillDown) && v.createElement(
++      "button",
++      { type: "button", title: `Drill down ${l.originName}`, "aria-label": `Drill down ${l.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (m) => m.stopPropagation(), onClick: (m) => {
++        m.preventDefault(), m.stopPropagation(), r.drillDownDateField(n.id, i);
++      } },
++      v.createElement("span", { className: "text-xs leading-none" }, "+")
++    ),
+     " ",
+     s.analyticType === "measure" && s.fid !== Jr && a.defaultAggregated && s.aggName !== "expr" && v.createElement(
+       hS,
+-      { options: c, onSelect: (m) => {
++      { options: u, onSelect: (m) => {
+         r.setFieldAggregator(n.id, i, m);
+       } },
+       v.createElement(
+@@ -33198,7 +33335,7 @@ const mBe = (e) => {
+     overflow: visible !important;
+     width: calc(100% - 1.875rem);
+ `, ZBe = (e) => {
+-  const { dkey: t, provided: n, snapshot: i } = e, r = En(), { allEncodings: a, config: o, allFields: s } = r, l = o.folds ?? [], c = a[t.id][0], { t: u } = fn(), d = Me(() => jt.AGGREGATOR_LIST.map((b) => ({
++  const { dkey: t, provided: n, snapshot: i } = e, r = En(), { allEncodings: a, config: o, allFields: s } = r, l = o.folds ?? [], c = a[t.id][0], p = c ? r.getDateDrillState?.(t.id, 0) : null, { t: u } = fn(), d = Me(() => jt.AGGREGATOR_LIST.map((b) => ({
+     value: b,
+     label: u(`constant.aggregator.${b}`)
+   })), []), m = Me(() => s.filter((f) => f.analyticType === "measure" && f.fid !== Li).map((f) => ({
+@@ -33232,6 +33369,20 @@ const mBe = (e) => {
+             v.createElement("span", { className: "flex-1 truncate", title: c.name }, c.name)
+           ),
+           c.fid !== Fi && v.createElement("span", { className: "flex-1 truncate" }, c.name),
++          (p == null ? void 0 : p.canDrillUp) && v.createElement(
++            "button",
++            { type: "button", title: `Drill up ${p.originName}`, "aria-label": `Drill up ${p.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (y) => y.stopPropagation(), onClick: (y) => {
++              y.preventDefault(), y.stopPropagation(), r.removeField(t.id, 0);
++            } },
++            v.createElement("span", { className: "text-xs leading-none" }, "-")
++          ),
++          (p == null ? void 0 : p.canDrillDown) && v.createElement(
++            "button",
++            { type: "button", title: `Drill down ${p.originName}`, "aria-label": `Drill down ${p.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (y) => y.stopPropagation(), onClick: (y) => {
++              y.preventDefault(), y.stopPropagation(), r.drillDownDateField(t.id, 0);
++            } },
++            v.createElement("span", { className: "text-xs leading-none" }, "+")
++          ),
+           " ",
+           c.analyticType === "measure" && c.fid !== Jr && o.defaultAggregated && c.aggName !== "expr" && v.createElement(
+             hS,
+@@ -33263,45 +33414,62 @@ const mBe = (e) => {
+   return v.createElement(
+     "div",
+     { className: "relative select-none flex flex-col py-0.5 px-1 touch-none", ...n.droppableProps, ref: Jc(n.innerRef) },
+-    c.map((b, f) => v.createElement(_2, { key: `encode_${t.id}_${f}_${Sl(b)}`, draggableId: `encode_${t.id}_${f}_${Sl(b)}`, index: f }, (h, y) => {
+-      var Z;
+-      return v.createElement(
+-        "div",
+-        { ref: Jc(h.innerRef), ...h.draggableProps, ...h.dragHandleProps, className: "flex items-stretch h-[30px] my-0.5 relative touch-none" + ((Z = h.draggableProps.style) != null && Z.transform ? " z-10" : "") + (b.aggName === "expr" && !o.defaultAggregated ? " !opacity-50" : "") },
+-        v.createElement(
++    c.map((b, f) => {
++      const p = r.getDateDrillState?.(t.id, f);
++      return v.createElement(_2, { key: `encode_${t.id}_${f}_${Sl(b)}`, draggableId: `encode_${t.id}_${f}_${Sl(b)}`, index: f }, (h, y) => {
++        var Z;
++        return v.createElement(
+           "div",
+-          { onClick: () => {
+-            r.removeField(t.id, 0);
+-          }, className: "grow-0 shrink-0 px-1.5 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" },
+-          v.createElement(OG, { className: "w-4" })
+-        ),
+-        v.createElement(
+-          WBe,
+-          { className: "flex-1 flex items-center border border-l-0 px-2 space-x-2 truncate" },
+-          b.fid === Fi && v.createElement(
+-            BO,
+-            { options: m, selectedKeys: l, onSelect: (X) => {
+-              r.setVisualConfig("folds", X);
+-            }, className: "flex-1" },
+-            v.createElement("span", { className: "flex-1 truncate", title: b.name }, b.name)
++          { ref: Jc(h.innerRef), ...h.draggableProps, ...h.dragHandleProps, className: "flex items-stretch h-[30px] my-0.5 relative touch-none" + ((Z = h.draggableProps.style) != null && Z.transform ? " z-10" : "") + (b.aggName === "expr" && !o.defaultAggregated ? " !opacity-50" : "") },
++          v.createElement(
++            "div",
++            { onClick: () => {
++              r.removeField(t.id, f);
++            }, className: "grow-0 shrink-0 px-1.5 flex items-center justify-center bg-destructive text-destructive-foreground cursor-pointer" },
++            v.createElement(OG, { className: "w-4" })
+           ),
+-          b.fid !== Fi && v.createElement("span", { className: "flex-1 truncate" }, b.name),
+-          " ",
+-          b.analyticType === "measure" && b.fid !== Jr && o.defaultAggregated && b.aggName !== "expr" && v.createElement(
+-            hS,
+-            { options: d, onSelect: (X) => {
+-              r.setFieldAggregator(t.id, 0, X);
+-            } },
+-            v.createElement(
+-              "span",
+-              { className: "bg-transparent text-muted-foreground float-right focus:outline-none focus: dark:focus: flex items-center ml-2" },
+-              b.aggName || "",
+-              v.createElement(e5, { className: "w-3" })
++          v.createElement(
++            WBe,
++            { className: "flex-1 flex items-center border border-l-0 px-2 space-x-2 truncate" },
++            b.fid === Fi && v.createElement(
++              BO,
++              { options: m, selectedKeys: l, onSelect: (X) => {
++                r.setVisualConfig("folds", X);
++              }, className: "flex-1" },
++              v.createElement("span", { className: "flex-1 truncate", title: b.name }, b.name)
++            ),
++            b.fid !== Fi && v.createElement("span", { className: "flex-1 truncate" }, b.name),
++            (p == null ? void 0 : p.canDrillUp) && v.createElement(
++              "button",
++              { type: "button", title: `Drill up ${p.originName}`, "aria-label": `Drill up ${p.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (X) => X.stopPropagation(), onClick: (X) => {
++                X.preventDefault(), X.stopPropagation(), r.removeField(t.id, f);
++              } },
++              v.createElement("span", { className: "text-xs leading-none" }, "-")
++            ),
++            (p == null ? void 0 : p.canDrillDown) && v.createElement(
++              "button",
++              { type: "button", title: `Drill down ${p.originName}`, "aria-label": `Drill down ${p.originName}`, className: GWR_DATE_DRILL_BUTTON_CLASS, onMouseDown: (X) => X.stopPropagation(), onClick: (X) => {
++                X.preventDefault(), X.stopPropagation(), r.drillDownDateField(t.id, f);
++              } },
++              v.createElement("span", { className: "text-xs leading-none" }, "+")
++            ),
++            " ",
++            b.analyticType === "measure" && b.fid !== Jr && o.defaultAggregated && b.aggName !== "expr" && v.createElement(
++              hS,
++              { options: d, onSelect: (X) => {
++                r.setFieldAggregator(t.id, f, X);
++              } },
++              v.createElement(
++                "span",
++                { className: "bg-transparent text-muted-foreground float-right focus:outline-none focus: dark:focus: flex items-center ml-2" },
++                b.aggName || "",
++                v.createElement(e5, { className: "w-3" })
++              )
+             )
+           )
+-        )
+-      );
+-    })),
++        );
++      });
++    }),
+     c.length !== 0 && n.placeholder,
+     c.length === 0 && v.createElement("div", { className: "h-[34px] w-full" }),
+     v.createElement("div", { className: `p-1.5 m-1 bg-muted text-muted-foreground pointer-events-none border flex item-center justify-center grow ${i.draggingFromThisWith && c.length === 1 || c.length === 0 ? "opacity-100" : "opacity-0"} absolute inset-0 z-0` }, u("actions.drop_field"))
+diff --git a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js b/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
+index c22efe3..e2e2263 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
++++ b/node_modules/@kanaries/graphic-walker/dist/lib/gog.js
+@@ -1,3 +1,10 @@
++const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
++const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const isDateDrillField = (field) => field?.computed === true && field.expression?.op === 'dateTimeDrill';
++const isDateDrillContinuation = (field, acceptedFields) => {
++    const previous = acceptedFields[acceptedFields.length - 1];
++    return isDateDrillField(field) && isDateDrillField(previous) && getDateDrillOriginFid(field) === getDateDrillOriginFid(previous);
++};
+ // LR = Lint Rules
+ const LR = {
+     /**
+@@ -13,7 +20,7 @@ const LR = {
+         return function (fields) {
+             let dimCounter = 0;
+             return fields.reduce((acc, currField) => {
+-                if (currField.analyticType === 'dimension' && dimCounter < maxLimit) {
++                if (currField.analyticType === 'dimension' && (dimCounter < maxLimit || isDateDrillContinuation(currField, acc))) {
+                     acc.push(currField);
+                     dimCounter++;
+                 }
+@@ -67,4 +74,4 @@ export function algebraLint(geom, encodings) {
+     }
+     return result;
+ }
+-//# sourceMappingURL=gog.js.map
+\ No newline at end of file
++//# sourceMappingURL=gog.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js b/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
+index c6b33fb..86daa7e 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
++++ b/node_modules/@kanaries/graphic-walker/dist/models/visSpecHistory.js
+@@ -36,7 +36,67 @@ export var Methods;
+     Methods[Methods["removeAllField"] = 23] = "removeAllField";
+     Methods[Methods["editAllField"] = 24] = "editAllField";
+     Methods[Methods["replaceWithNLPQuery"] = 25] = "replaceWithNLPQuery";
++    Methods[Methods["createDateDrillShelfField"] = 26] = "createDateDrillShelfField";
+ })(Methods || (Methods = {}));
++const TABLEAU_DATE_DRILL_LABELS = {
++    year: 'YEAR',
++    quarter: 'QUARTER',
++    month: 'MONTH',
++    day: 'DAY',
++    hour: 'HOUR',
++    minute: 'MINUTE',
++    second: 'SECOND',
++};
++const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
++const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const getDateDrillOriginName = (field) => field.basename || (field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') : undefined) || field.name || field.fid;
++const buildDateDrillField = (originField, drillLevel, newVarKey, format, offset) => {
++    const originFid = getDateDrillOriginFid(originField);
++    const originName = getDateDrillOriginName(originField);
++    const displayLevel = TABLEAU_DATE_DRILL_LABELS[drillLevel] ?? drillLevel.toUpperCase();
++    const drillOffset = isNotEmpty(offset) ? offset : originField.offset;
++    return {
++        fid: newVarKey,
++        name: `${displayLevel}(${originName})`,
++        basename: originName,
++        semanticType: 'temporal',
++        analyticType: originField.analyticType,
++        aggName: 'sum',
++        computed: true,
++        timeUnit: drillLevel,
++        offset: drillOffset,
++        expression: {
++            op: 'dateTimeDrill',
++            as: newVarKey,
++            params: [
++                {
++                    type: 'field',
++                    value: originFid,
++                },
++                {
++                    type: 'value',
++                    value: drillLevel,
++                },
++                ...(format
++                    ? [
++                        {
++                            type: 'format',
++                            value: format,
++                        },
++                    ]
++                    : []),
++                ...(isNotEmpty(drillOffset)
++                    ? [
++                        {
++                            type: 'offset',
++                            value: drillOffset,
++                        },
++                    ]
++                    : []),
++            ],
++        },
++    };
++};
+ const actions = {
+     [Methods.setConfig]: (data, key, value) => mutPath(data, 'config', (c) => ({ ...c, [key]: value })),
+     [Methods.removeField]: (data, encoding, index) => mutPath(data, `encodings.${encoding}`, (fields) => remove(fields, index)),
+@@ -224,6 +284,14 @@ const actions = {
+         };
+         return mutPath(data, `encodings.${channel}`, (a) => a.concat(newField));
+     },
++    [Methods.createDateDrillShelfField]: (data, sourceKey, sourceIndex, destinationKey, destinationIndex, drillLevel, newVarKey, limit, format, offset) => {
++        const originField = data.encodings[sourceKey][sourceIndex];
++        if (!originField) {
++            return data;
++        }
++        const newField = buildDateDrillField(originField, drillLevel, newVarKey, format, offset);
++        return mutPath(data, `encodings.${destinationKey}`, (fields) => insert(fields, newField, destinationIndex).slice(0, limit ?? Infinity));
++    },
+     [Methods.changeSemanticType]: (data, channel, index, semanticType) => {
+         return mutPath(data, `encodings.${channel}`, (f) => replace(f, index, (x) => ({ ...x, semanticType })));
+     },
+@@ -583,4 +651,4 @@ export function convertChart(data) {
+ export function parseChart(chart) {
+     return 'layout' in chart ? chart : convertChart(visSpecDecoder(forwardVisualConfigs(chart)));
+ }
+-//# sourceMappingURL=visSpecHistory.js.map
+\ No newline at end of file
++//# sourceMappingURL=visSpecHistory.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js b/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
+index 35c01f9..3ccdbeb 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
++++ b/node_modules/@kanaries/graphic-walker/dist/store/visualSpecStore.js
+@@ -14,6 +14,24 @@ import { toChatMessage } from "../models/chat";
+ import { viewEncodingKeys } from "../models/visSpec";
+ import { getAllFields, getViewEncodingFields } from './storeStateLib';
+ const encodingKeys = Object.keys(emptyEncodings).filter((dkey) => !GLOBAL_CONFIG.META_FIELD_KEYS.includes(dkey));
++const TABLEAU_DATE_DRILL_LEVELS = ['year', 'quarter', 'month', 'day', 'hour', 'minute', 'second'];
++const POSITION_DATE_DRILL_CHANNELS = new Set(['rows', 'columns']);
++const getDateDrillParam = (field, type) => field.expression?.params.find((param) => param.type === type)?.value;
++const getDateDrillOriginFid = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'field') ?? field.fid : field.fid;
++const getDateDrillLevel = (field) => field.expression?.op === 'dateTimeDrill' ? getDateDrillParam(field, 'value') : undefined;
++const isDateDrillField = (field) => field?.computed === true && field.expression?.op === 'dateTimeDrill';
++const findDateDrillRun = (fields, index) => {
++    const originFid = getDateDrillOriginFid(fields[index]);
++    let start = index;
++    let end = index;
++    while (start > 0 && isDateDrillField(fields[start - 1]) && getDateDrillOriginFid(fields[start - 1]) === originFid) {
++        start -= 1;
++    }
++    while (end < fields.length - 1 && isDateDrillField(fields[end + 1]) && getDateDrillOriginFid(fields[end + 1]) === originFid) {
++        end += 1;
++    }
++    return { start, end };
++};
+ export class VizSpecStore {
+     visList;
+     visIndex = 0;
+@@ -328,6 +346,15 @@ export class VizSpecStore {
+             return;
+         }
+         const limit = GLOBAL_CONFIG.CHANNEL_LIMIT[destinationKey] ?? Infinity;
++        if (this.isTableauTemporalDrillEnabled() &&
++            sourceMeta &&
++            !destMeta &&
++            POSITION_DATE_DRILL_CHANNELS.has(destinationKey) &&
++            oriF.semanticType === 'temporal' &&
++            oriF.computed !== true) {
++            this.visList[this.visIndex] = performers.createDateDrillShelfField(this.visList[this.visIndex], sourceKey, sourceIndex, destinationKey, destinationIndex, 'year', uniqueId(), Infinity, 'timestamp', oriF.offset);
++            return;
++        }
+         if (destMeta === sourceMeta) {
+             this.visList[this.visIndex] = performers.moveField(this.visList[this.visIndex], sourceKey, sourceIndex, destinationKey, destinationIndex, limit);
+         }
+@@ -384,6 +411,44 @@ export class VizSpecStore {
+     createDateTimeDrilledField(stateKey, index, drillLevel, name, format, offset) {
+         this.visList[this.visIndex] = performers.createDateDrillField(this.visList[this.visIndex], stateKey, index, drillLevel, uniqueId(), name, format, offset ?? new Date().getTimezoneOffset());
+     }
++    isTableauTemporalDrillEnabled() {
++        return this.config.tableauTemporalDrill === true;
++    }
++    getDateDrillState(stateKey, index) {
++        if (!this.isTableauTemporalDrillEnabled() || !POSITION_DATE_DRILL_CHANNELS.has(stateKey)) {
++            return null;
++        }
++        const fields = this.currentEncodings[stateKey];
++        const field = fields[index];
++        if (!isDateDrillField(field)) {
++            return null;
++        }
++        const level = getDateDrillLevel(field);
++        const levelIndex = TABLEAU_DATE_DRILL_LEVELS.indexOf(level);
++        if (levelIndex < 0) {
++            return null;
++        }
++        const run = findDateDrillRun(fields, index);
++        const isDeepest = index === run.end;
++        const originName = field.basename || getDateDrillOriginFid(field);
++        return {
++            canDrillDown: isDeepest && levelIndex < TABLEAU_DATE_DRILL_LEVELS.length - 1,
++            canDrillUp: isDeepest && run.end > run.start,
++            originName,
++        };
++    }
++    drillDownDateField(stateKey, index) {
++        const state = this.getDateDrillState(stateKey, index);
++        if (!state?.canDrillDown) {
++            return;
++        }
++        const fields = this.currentEncodings[stateKey];
++        const field = fields[index];
++        const levelIndex = TABLEAU_DATE_DRILL_LEVELS.indexOf(getDateDrillLevel(field));
++        const run = findDateDrillRun(fields, index);
++        const nextLevel = TABLEAU_DATE_DRILL_LEVELS[levelIndex + 1];
++        this.visList[this.visIndex] = performers.createDateDrillShelfField(this.visList[this.visIndex], stateKey, index, stateKey, run.end + 1, nextLevel, uniqueId(), Infinity, 'timestamp', field.offset);
++    }
+     createDateFeatureField(stateKey, index, drillLevel, name, format, offset) {
+         this.visList[this.visIndex] = performers.createDateFeatureField(this.visList[this.visIndex], stateKey, index, drillLevel, uniqueId(), name, format, offset ?? new Date().getTimezoneOffset());
+     }
+@@ -662,4 +727,4 @@ function geomAdapter(geom) {
+             return 'tick';
+     }
+ }
+-//# sourceMappingURL=visualSpecStore.js.map
+\ No newline at end of file
++//# sourceMappingURL=visualSpecStore.js.map
+diff --git a/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js b/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js
+index 13234f7..0639f5d 100644
+--- a/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js
++++ b/node_modules/@kanaries/graphic-walker/dist/utils/workflow.js
+@@ -108,13 +108,14 @@ export const createFilter = (f) => {
+     }
+ };
+ export const toWorkflow = (viewFilters, allFields, viewDimensionsRaw, viewMeasuresRaw, defaultAggregated, sort, folds = [], limit, timezoneDisplayOffset) => {
++    const workflowFields = deduper([...allFields, ...viewDimensionsRaw, ...viewMeasuresRaw, ...viewFilters], (field) => field.fid);
+     const hasFold = viewDimensionsRaw.find((x) => x.fid === MEA_KEY_ID) && viewMeasuresRaw.find((x) => x.fid === MEA_VAL_ID);
+     const viewDimensions = viewDimensionsRaw.filter((x) => x.fid !== MEA_KEY_ID);
+     const viewMeasures = viewMeasuresRaw.filter((x) => x.fid !== MEA_VAL_ID);
+     if (hasFold) {
+         const aggName = viewMeasuresRaw.find((x) => x.fid === MEA_VAL_ID).aggName;
+         const newFields = folds
+-            .map((k) => allFields.find((x) => x.fid === k))
++            .map((k) => workflowFields.find((x) => x.fid === k))
+             .filter(Boolean)
+             .map((x) => replaceAggForFold(x, aggName));
+         viewDimensions.push(...newFields.filter((x) => x?.analyticType === 'dimension'));
+@@ -142,12 +143,12 @@ export const toWorkflow = (viewFilters, allFields, viewDimensionsRaw, viewMeasur
+         };
+     }
+     // Second, to transform the data by rows 1 by 1
+-    const computedFields = treeShake(allFields
++    const computedFields = treeShake(workflowFields
+         .filter((f) => f.computed && f.expression && !(f.expression.op === 'expr' && f.aggName === 'expr'))
+         .map((f) => {
+         return {
+             key: f.fid,
+-            expression: processExpression(f.expression, allFields, { timezoneDisplayOffset }),
++            expression: processExpression(f.expression, workflowFields, { timezoneDisplayOffset }),
+         };
+     }), [...viewKeys]);
+     if (computedFields.length) {
+@@ -169,12 +170,12 @@ export const toWorkflow = (viewFilters, allFields, viewDimensionsRaw, viewMeasur
+     // 1. If any of the measures is aggregated, then we apply the aggregation
+     // 2. If there's no measure in the view, then we apply the aggregation
+     const aggergatedFilter = viewFilters.filter((f) => f.enableAgg && f.aggName && f.rule);
+-    const aggergatedComputed = treeShake(allFields
++    const aggergatedComputed = treeShake(workflowFields
+         .filter((f) => f.computed && f.expression && f.expression.op === 'expr' && f.aggName === 'expr')
+         .map((f) => {
+         return {
+             key: f.fid,
+-            expression: processExpression(f.expression, allFields, { timezoneDisplayOffset }),
++            expression: processExpression(f.expression, workflowFields, { timezoneDisplayOffset }),
+         };
+     }), [...viewKeys]);
+     const aggregateOn = viewMeasures
+@@ -375,4 +376,4 @@ export const processExpression = (exp, allFields, config) => {
+     }
+     return exp;
+ };
+-//# sourceMappingURL=workflow.js.map
+\ No newline at end of file
++//# sourceMappingURL=workflow.js.map

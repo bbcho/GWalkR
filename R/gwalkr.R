@@ -25,8 +25,8 @@
 #' @param visConfigFile An optional config file path to reproduce your chart. You can download the file by clicking "export config" button then "download" button on the GWalkR interface.
 #' @param toolbarExclude An optional list of strings to exclude the tools from toolbar UI. However, Kanaries brand info is not allowed to be removed or changed unless you are granted with special permission.
 #' @param kernelComputation An optional boolean to enable the kernel mode computation which is much more efficient. Requires duckdb package installed. Default is FALSE.
-#' @param autoTemporalDrill Whether kernel mode should automatically replace dropped raw temporal fields with a visible date drill field. Default is TRUE.
-#' @param autoTemporalDrillMaxGroups Maximum estimated groups for the automatically selected temporal drill level. Default is 1000.
+#' @param autoTemporalDrill Whether kernel mode should turn dropped raw temporal fields into Tableau-style shelf date hierarchy pills. Default is TRUE.
+#' @param autoTemporalDrillMaxGroups Deprecated; retained for compatibility with earlier lazy temporal drill behavior.
 #'
 #' @return An \code{htmlwidget} object that can be rendered in R environments
 #'

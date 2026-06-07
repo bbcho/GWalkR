@@ -10,7 +10,6 @@ import { StyleSheetManager } from "styled-components";
 import tailwindStyle from "tailwindcss/tailwind.css?inline";
 import formatSpec from "./utils/formatSpec";
 import { getDataFromKernelBySql } from "./dataSource";
-import { useLazyTemporalAutoDrill } from "./dataSource/temporalAutoDrill";
 
 import initDslParser from "@kanaries/gw-dsl-parser";
 import wasmPath from "@kanaries/gw-dsl-parser/gw_dsl_parser_bg.wasm?url";
@@ -31,15 +30,14 @@ const App: React.FC<IAppProps> = observer((propsIn) => {
         extra: tools,
     };
 
-    useLazyTemporalAutoDrill(storeRef, {
-        enabled: useKernel && propsIn.autoTemporalDrill !== false,
-        endpointPath: useKernel ? propsIn.endpointPath : undefined,
-        fieldMetas: useKernel ? propsIn.fieldMetas : undefined,
-        maxGroups: useKernel ? propsIn.autoTemporalDrillMaxGroups ?? 1000 : 1000,
-    });
-
     if (useKernel) {
         const { endpointPath, fieldMetas } = propsIn;
+        const defaultConfig = {
+            config: {
+                timezoneDisplayOffset: 0,
+                tableauTemporalDrill: propsIn.autoTemporalDrill !== false,
+            },
+        } as any;
         return (
             <React.StrictMode>
                 <div className="h-full w-full overflow-y-scroll font-sans">
@@ -51,7 +49,7 @@ const App: React.FC<IAppProps> = observer((propsIn) => {
                         fields={rawFields}
                         chart={specList}
                         computation={getDataFromKernelBySql(fieldMetas, endpointPath)}
-                        defaultConfig={{ config: { timezoneDisplayOffset: 0 } }}
+                        defaultConfig={defaultConfig}
                     />
                 </div>
             </React.StrictMode>
