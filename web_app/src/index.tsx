@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { observer } from "mobx-react-lite";
 import { IAppProps } from "./interfaces";
@@ -18,26 +18,42 @@ const App: React.FC<IAppProps> = observer((propsIn) => {
     const { dataSource, visSpec, rawFields, toolbarExclude, useKernel, ...props } = propsIn;
     const storeRef = React.useRef<VizSpecStore | null>(null);
 
-    const specList = visSpec ? formatSpec(JSON.parse(visSpec) as any[], rawFields) : undefined;
+    const specList = useMemo(() => (visSpec ? formatSpec(JSON.parse(visSpec) as any[], rawFields) : undefined), [visSpec, rawFields]);
     const [exportOpen, setExportOpen] = useState(false);
 
-    const exportTool = getExportTool(setExportOpen);
+    const exportTool = useMemo(() => getExportTool(setExportOpen), [setExportOpen]);
 
-    const tools = [exportTool];
+    const tools = useMemo(() => [exportTool], [exportTool]);
 
-    const toolbarConfig = {
-        exclude: toolbarExclude ? [...toolbarExclude, "export_code"] : ["export_code"],
-        extra: tools,
-    };
+    const toolbarConfig = useMemo(
+        () => ({
+            exclude: toolbarExclude ? [...toolbarExclude, "export_code"] : ["export_code"],
+            extra: tools,
+        }),
+        [toolbarExclude, tools]
+    );
 
-    if (useKernel) {
-        const { endpointPath, fieldMetas } = propsIn;
-        const defaultConfig = {
+    const autoTemporalDrill = propsIn.useKernel ? propsIn.autoTemporalDrill : undefined;
+    const defaultConfig = useMemo<any>(
+        () => ({
             config: {
                 timezoneDisplayOffset: 0,
-                tableauTemporalDrill: propsIn.autoTemporalDrill !== false,
+                tableauTemporalDrill: autoTemporalDrill !== false,
             },
-        } as any;
+        }),
+        [autoTemporalDrill]
+    );
+
+    const kernelFieldMetas = propsIn.useKernel ? propsIn.fieldMetas : undefined;
+    const kernelEndpointPath = propsIn.useKernel ? propsIn.endpointPath : undefined;
+    const kernelComputation = useMemo(() => {
+        if (!kernelFieldMetas || !kernelEndpointPath) {
+            return undefined;
+        }
+        return getDataFromKernelBySql(kernelFieldMetas, kernelEndpointPath);
+    }, [kernelFieldMetas, kernelEndpointPath]);
+
+    if (useKernel) {
         return (
             <React.StrictMode>
                 <div className="h-full w-full overflow-y-scroll font-sans">
@@ -48,7 +64,7 @@ const App: React.FC<IAppProps> = observer((propsIn) => {
                         toolbar={toolbarConfig}
                         fields={rawFields}
                         chart={specList}
-                        computation={getDataFromKernelBySql(fieldMetas, endpointPath)}
+                        computation={kernelComputation!}
                         defaultConfig={defaultConfig}
                     />
                 </div>

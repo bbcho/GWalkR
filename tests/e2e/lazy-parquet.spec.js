@@ -110,6 +110,12 @@ test.describe('lazy Parquet GWalkR', () => {
                 consoleWarnings.push(msg.text());
             }
         });
+        await page.addInitScript(() => {
+            window.__gwalkrKernelEvents = [];
+            window.addEventListener('gwalkr:kernel-query', (event) => {
+                window.__gwalkrKernelEvents.push(event.detail);
+            });
+        });
         await page.goto(baseURL);
         await page.waitForFunction(() => Array.from(document.querySelectorAll('*')).some((el) => el.shadowRoot), null, { timeout: 30000 });
         const firstEndpointResponse = page.waitForResponse((response) => response.url().includes('sql=') && response.ok(), { timeout: 30000 });
@@ -132,12 +138,14 @@ test.describe('lazy Parquet GWalkR', () => {
         expect(missResponse.ok()).toBeTruthy();
         expect(missResponse.headers()['x-gwalkr-cache']).toBe('miss');
         expect(missResponse.headers()['x-gwalkr-row-count']).toBe('1');
+        expect(Number(missResponse.headers()['x-gwalkr-json-bytes'])).toBeGreaterThan(0);
         expect(await missResponse.json()).toEqual([{ n: 1201 }]);
 
         const hitResponse = await request.get(endpointURL.toString());
         expect(hitResponse.ok()).toBeTruthy();
         expect(hitResponse.headers()['x-gwalkr-cache']).toBe('hit');
         expect(hitResponse.headers()['x-gwalkr-row-count']).toBe('1');
+        expect(Number(hitResponse.headers()['x-gwalkr-json-bytes'])).toBeGreaterThan(0);
         expect(await hitResponse.json()).toEqual([{ n: 1201 }]);
 
         endpointURL.searchParams.set('sql', `SELECT * FROM "gwalkr_mid_table" WHERE "${encodedId}" > 10`);
@@ -220,5 +228,14 @@ test.describe('lazy Parquet GWalkR', () => {
         expect(pixels.height).toBeGreaterThan(0);
         expect(pixels.nonWhite).toBeGreaterThan(100);
         expect(consoleWarnings.filter((text) => text.includes('encoding should be discrete'))).toEqual([]);
+
+        const telemetry = await page.evaluate(() => window.__gwalkrKernelEvents || []);
+        expect(telemetry.length).toBeGreaterThan(0);
+        expect(telemetry.some((event) => event.rowCount > 0 && event.jsonBytes > 0 && ['network', 'server-cache', 'client-cache', 'in-flight'].includes(event.cacheSource))).toBeTruthy();
+
+        const requestCountBeforeResize = endpointRequests.length;
+        await page.setViewportSize({ width: 1365, height: 880 });
+        await page.waitForTimeout(500);
+        expect(endpointRequests.length).toBe(requestCountBeforeResize);
     });
 });
