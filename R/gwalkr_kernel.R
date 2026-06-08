@@ -1,5 +1,7 @@
 utils::globalVariables(c(".rs.invokeShinyPaneViewer"))
 
+KERNEL_QUERY_CACHE_SIZE <- 25L
+
 convert_timestamps_in_df <- function(df) {
   for (colname in colnames(df)) {
     if (inherits(df[[colname]], "POSIXt")) {
@@ -22,39 +24,108 @@ validate_auto_temporal_drill_options <- function(autoTemporalDrill, autoTemporal
   )
 }
 
+normalize_kernel_sql <- function(sql) {
+  trimws(sql)
+}
+
+new_kernel_query_cache <- function(maxEntries = KERNEL_QUERY_CACHE_SIZE) {
+  cache <- new.env(parent = emptyenv())
+  cache$maxEntries <- as.integer(maxEntries)
+  cache$keys <- character()
+  cache$values <- new.env(parent = emptyenv())
+  cache
+}
+
+kernel_cache_get <- function(cache, key) {
+  if (!exists(key, envir = cache$values, inherits = FALSE)) {
+    return(list(hit = FALSE, value = NULL))
+  }
+
+  cache$keys <- c(setdiff(cache$keys, key), key)
+  list(
+    hit = TRUE,
+    value = get(key, envir = cache$values, inherits = FALSE)
+  )
+}
+
+kernel_cache_set <- function(cache, key, value) {
+  assign(key, value, envir = cache$values)
+  cache$keys <- c(setdiff(cache$keys, key), key)
+
+  while (length(cache$keys) > cache$maxEntries) {
+    oldest <- cache$keys[[1]]
+    rm(list = oldest, envir = cache$values)
+    cache$keys <- cache$keys[-1]
+  }
+
+  invisible(cache)
+}
+
+kernel_query_headers <- function(cacheHit, elapsedMs, rowCount) {
+  list(
+    "X-GWalkR-Cache" = if (cacheHit) "hit" else "miss",
+    "X-GWalkR-Elapsed-Ms" = as.character(as.integer(round(elapsedMs))),
+    "X-GWalkR-Row-Count" = as.character(rowCount)
+  )
+}
+
+run_kernel_query <- function(sql, cache) {
+  validation <- validate_kernel_sql(sql)
+  if (!validation$ok) {
+    return(list(
+      status = 400L,
+      content = toJSON(
+        list(error = validation$message),
+        auto_unbox = TRUE
+      ),
+      headers = list()
+    ))
+  }
+
+  started <- proc.time()[["elapsed"]]
+  key <- normalize_kernel_sql(sql)
+  cached <- kernel_cache_get(cache, key)
+
+  if (cached$hit) {
+    res <- cached$value
+  } else {
+    res <- duckdb_get_data(sql)
+    res <- convert_timestamps_in_df(res)
+    kernel_cache_set(cache, key, res)
+  }
+
+  json <- toJSON(
+    res,
+    auto_unbox = TRUE
+  )
+  elapsed <- (proc.time()[["elapsed"]] - started) * 1000
+
+  list(
+    status = 200L,
+    content = json,
+    headers = kernel_query_headers(cached$hit, elapsed, nrow(res))
+  )
+}
+
+make_kernel_filter_func <- function(query_cache) {
+  force(query_cache)
+  function(data, req) {
+    query <- parseQueryString(req$QUERY_STRING)
+    result <- run_kernel_query(query$sql, query_cache)
+
+    httpResponse(
+      status = result$status,
+      content_type = "application/json",
+      content = result$content,
+      headers = result$headers
+    )
+  }
+}
+
 gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExclude, autoTemporalDrill = TRUE, autoTemporalDrillMaxGroups = 1000L) {
   cat("GWalkR kernel mode initialized...\n")
   cat("Note: The console is unavailable while running a Shiny app. You can stop the app to use the console.\n")
   auto_temporal_options <- validate_auto_temporal_drill_options(autoTemporalDrill, autoTemporalDrillMaxGroups)
-
-  filter_func <- function(data, req) {
-    query <- parseQueryString(req$QUERY_STRING)
-    validation <- validate_kernel_sql(query$sql)
-    if (!validation$ok) {
-      return(httpResponse(
-        status = 400L,
-        content_type = "application/json",
-        content = toJSON(
-          list(error = validation$message),
-          auto_unbox = TRUE
-        )
-      ))
-    }
-
-    res <- duckdb_get_data(query$sql)
-    res <- convert_timestamps_in_df(res)
-
-    json <- toJSON(
-      res,
-      auto_unbox = TRUE
-    )
-
-    httpResponse(
-      status = 200L,
-      content_type = "application/json",
-      content = json
-    )
-  }
 
   app_options <- if (exists(".rs.invokeShinyPaneViewer")) {
     c(launch.browser = .rs.invokeShinyPaneViewer)
@@ -71,10 +142,12 @@ gwalkr_kernel_app <- function(register_source, lang, dark, visConfig, toolbarExc
     ),
 
     server = function(input, output, session) {
+      query_cache <- new_kernel_query_cache()
+
       path <- session$registerDataObj(
         "GWALKR",
         NULL,
-        filter_func
+        make_kernel_filter_func(query_cache)
       )
 
       source <- register_source()

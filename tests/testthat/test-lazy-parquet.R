@@ -129,6 +129,85 @@ test_that("DuckDB data queries preserve zero-row data frames", {
   expect_equal(names(result), c("id", "value"))
 })
 
+test_that("kernel query cache reports misses and hits", {
+  skip_if_not_installed("duckdb")
+  withr::local_options(list(GWalkR.loadIcu = FALSE))
+
+  duckdb_register_con(data.frame(id = 1:2, value = c(10, 20)))
+  withr::defer(duckdb_unregister_con(), testthat::teardown_env())
+
+  cache <- new_kernel_query_cache()
+  sql <- 'SELECT count(*) AS n FROM "gwalkr_mid_table"'
+
+  first <- run_kernel_query(sql, cache)
+  second <- run_kernel_query(paste0("  ", sql, "\n"), cache)
+
+  expect_equal(first$status, 200L)
+  expect_equal(second$status, 200L)
+  expect_equal(first$headers[["X-GWalkR-Cache"]], "miss")
+  expect_equal(second$headers[["X-GWalkR-Cache"]], "hit")
+  expect_equal(first$headers[["X-GWalkR-Row-Count"]], "1")
+  expect_equal(jsonlite::fromJSON(first$content)$n[[1]], 2)
+  expect_equal(length(cache$keys), 1)
+})
+
+test_that("kernel query cache preserves zero-row results", {
+  skip_if_not_installed("duckdb")
+  withr::local_options(list(GWalkR.loadIcu = FALSE))
+
+  duckdb_register_con(data.frame(id = 1:2, value = c(10, 20)))
+  withr::defer(duckdb_unregister_con(), testthat::teardown_env())
+
+  cache <- new_kernel_query_cache()
+  sql <- 'SELECT * FROM "gwalkr_mid_table" WHERE "id" > 10'
+
+  first <- run_kernel_query(sql, cache)
+  second <- run_kernel_query(sql, cache)
+
+  expect_equal(first$status, 200L)
+  expect_equal(second$headers[["X-GWalkR-Cache"]], "hit")
+  expect_equal(first$headers[["X-GWalkR-Row-Count"]], "0")
+  expect_equal(as.character(first$content), "[]")
+})
+
+test_that("kernel query cache skips unsafe SQL", {
+  cache <- new_kernel_query_cache()
+
+  result <- run_kernel_query("SELECT * FROM read_parquet('/tmp/data.parquet')", cache)
+
+  expect_equal(result$status, 400L)
+  expect_equal(length(cache$keys), 0)
+  expect_match(jsonlite::fromJSON(result$content)$error, "blocked SQL token")
+})
+
+test_that("kernel query cache stores converted timestamps", {
+  skip_if_not_installed("duckdb")
+  withr::local_options(list(GWalkR.loadIcu = FALSE))
+
+  timestamp <- as.POSIXct("2024-01-01 00:00:00", tz = "UTC")
+  duckdb_register_con(data.frame(event_time = timestamp, value = 1))
+  withr::defer(duckdb_unregister_con(), testthat::teardown_env())
+
+  cache <- new_kernel_query_cache()
+  result <- run_kernel_query('SELECT "event_time" FROM "gwalkr_mid_table"', cache)
+  body <- jsonlite::fromJSON(result$content)
+
+  expect_equal(result$headers[["X-GWalkR-Cache"]], "miss")
+  expect_equal(body$event_time[[1]], as.numeric(timestamp) * 1000)
+})
+
+test_that("kernel query cache evicts least recently used entries", {
+  cache <- new_kernel_query_cache(2)
+
+  kernel_cache_set(cache, "a", data.frame(value = 1))
+  kernel_cache_set(cache, "b", data.frame(value = 2))
+  expect_true(kernel_cache_get(cache, "a")$hit)
+  kernel_cache_set(cache, "c", data.frame(value = 3))
+
+  expect_equal(cache$keys, c("a", "c"))
+  expect_false(kernel_cache_get(cache, "b")$hit)
+})
+
 test_that("kernel SQL guard allows chart reads and rejects unsafe SQL", {
   allowed <- validate_kernel_sql("SELECT count(*) AS n FROM \"gwalkr_mid_table\" WHERE \"category\" = 'a;b' LIMIT 1")
   expect_true(allowed$ok)
