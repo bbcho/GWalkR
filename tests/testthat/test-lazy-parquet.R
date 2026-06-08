@@ -147,6 +147,7 @@ test_that("kernel query cache reports misses and hits", {
   expect_equal(first$headers[["X-GWalkR-Cache"]], "miss")
   expect_equal(second$headers[["X-GWalkR-Cache"]], "hit")
   expect_equal(first$headers[["X-GWalkR-Row-Count"]], "1")
+  expect_equal(first$headers[["X-GWalkR-Json-Bytes"]], as.character(nchar(first$content, type = "bytes")))
   expect_equal(jsonlite::fromJSON(first$content)$n[[1]], 2)
   expect_equal(length(cache$keys), 1)
 })
@@ -167,6 +168,7 @@ test_that("kernel query cache preserves zero-row results", {
   expect_equal(first$status, 200L)
   expect_equal(second$headers[["X-GWalkR-Cache"]], "hit")
   expect_equal(first$headers[["X-GWalkR-Row-Count"]], "0")
+  expect_equal(first$headers[["X-GWalkR-Json-Bytes"]], "2")
   expect_equal(as.character(first$content), "[]")
 })
 

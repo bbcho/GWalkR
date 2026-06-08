@@ -61,11 +61,12 @@ kernel_cache_set <- function(cache, key, value) {
   invisible(cache)
 }
 
-kernel_query_headers <- function(cacheHit, elapsedMs, rowCount) {
+kernel_query_headers <- function(cacheHit, elapsedMs, rowCount, jsonBytes) {
   list(
     "X-GWalkR-Cache" = if (cacheHit) "hit" else "miss",
     "X-GWalkR-Elapsed-Ms" = as.character(as.integer(round(elapsedMs))),
-    "X-GWalkR-Row-Count" = as.character(rowCount)
+    "X-GWalkR-Row-Count" = as.character(rowCount),
+    "X-GWalkR-Json-Bytes" = as.character(jsonBytes)
   )
 }
 
@@ -98,12 +99,13 @@ run_kernel_query <- function(sql, cache) {
     res,
     auto_unbox = TRUE
   )
+  json_bytes <- nchar(json, type = "bytes")
   elapsed <- (proc.time()[["elapsed"]] - started) * 1000
 
   list(
     status = 200L,
     content = json,
-    headers = kernel_query_headers(cached$hit, elapsed, nrow(res))
+    headers = kernel_query_headers(cached$hit, elapsed, nrow(res), json_bytes)
   )
 }
 
