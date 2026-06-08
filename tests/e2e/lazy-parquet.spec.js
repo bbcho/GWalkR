@@ -127,10 +127,18 @@ test.describe('lazy Parquet GWalkR', () => {
         expect(endpointRequests.every((url) => url.length < 20000)).toBeTruthy();
 
         const endpointURL = new URL(firstEndpointURL);
-        endpointURL.searchParams.set('sql', 'SELECT count(*) AS n FROM "gwalkr_mid_table" LIMIT 1');
-        const response = await request.get(endpointURL.toString());
-        expect(response.ok()).toBeTruthy();
-        expect(await response.json()).toEqual([{ n: 1201 }]);
+        endpointURL.searchParams.set('sql', 'SELECT count(*) AS n FROM "gwalkr_mid_table"');
+        const missResponse = await request.get(endpointURL.toString());
+        expect(missResponse.ok()).toBeTruthy();
+        expect(missResponse.headers()['x-gwalkr-cache']).toBe('miss');
+        expect(missResponse.headers()['x-gwalkr-row-count']).toBe('1');
+        expect(await missResponse.json()).toEqual([{ n: 1201 }]);
+
+        const hitResponse = await request.get(endpointURL.toString());
+        expect(hitResponse.ok()).toBeTruthy();
+        expect(hitResponse.headers()['x-gwalkr-cache']).toBe('hit');
+        expect(hitResponse.headers()['x-gwalkr-row-count']).toBe('1');
+        expect(await hitResponse.json()).toEqual([{ n: 1201 }]);
 
         endpointURL.searchParams.set('sql', `SELECT * FROM "gwalkr_mid_table" WHERE "${encodedId}" > 10`);
         const emptyResponse = await request.get(endpointURL.toString());
